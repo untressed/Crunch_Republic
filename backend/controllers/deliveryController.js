@@ -20,9 +20,9 @@ const checkServiceability = async (req, res) => {
     const result = await shadowfaxService.checkServiceability({
       pickupLat: restaurant?.shadowfaxStoreLocation?.latitude,
       pickupLng: restaurant?.shadowfaxStoreLocation?.longitude,
-      deliveryLat: dropLat,
-      deliveryLng: dropLng,
-      pincode: dropPincode,
+      deliveryLat: dropLat || req.body.deliveryLat,
+      deliveryLng: dropLng || req.body.deliveryLng,
+      pincode: dropPincode || req.body.deliveryPincode || req.body.pincode,
       restaurant
     });
 

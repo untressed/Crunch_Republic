@@ -33,8 +33,8 @@ const mapShadowfaxStatus = (sfxStatus = '') => {
  * 1. Check Serviceability between Crunch Republic pickup & customer delivery address
  */
 const checkServiceability = async ({ pickupLat, pickupLng, deliveryLat, deliveryLng, pincode, restaurant }) => {
-  const env = restaurant?.shadowfaxEnvironment || 'sandbox';
-  const apiKey = restaurant?.shadowfaxApiKey;
+  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'sandbox';
+  const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
   const baseUrl = getBaseUrl(env);
 
   // If no API key is provided, provide graceful fallback simulation so testing works smoothly
@@ -86,8 +86,8 @@ const checkServiceability = async ({ pickupLat, pickupLng, deliveryLat, delivery
  * 2. Dispatch / Create an On-Demand Delivery Order with Shadowfax
  */
 const createDeliveryOrder = async (order, restaurant) => {
-  const env = restaurant?.shadowfaxEnvironment || 'sandbox';
-  const apiKey = restaurant?.shadowfaxApiKey;
+  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'sandbox';
+  const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
   const baseUrl = getBaseUrl(env);
 
   const pickup = restaurant?.shadowfaxStoreLocation || {};
@@ -190,8 +190,8 @@ const createDeliveryOrder = async (order, restaurant) => {
  * 3. Fetch latest Shadowfax Order Tracking & Rider Info
  */
 const getDeliveryStatus = async (sfxOrderId, restaurant) => {
-  const env = restaurant?.shadowfaxEnvironment || 'sandbox';
-  const apiKey = restaurant?.shadowfaxApiKey;
+  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'sandbox';
+  const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
   const baseUrl = getBaseUrl(env);
 
   if (!apiKey || sfxOrderId.startsWith('SFX-MOCK-')) {
@@ -243,8 +243,8 @@ const getDeliveryStatus = async (sfxOrderId, restaurant) => {
  * 4. Cancel Shadowfax Delivery
  */
 const cancelDeliveryOrder = async (sfxOrderId, reason = 'Customer cancelled', restaurant) => {
-  const env = restaurant?.shadowfaxEnvironment || 'sandbox';
-  const apiKey = restaurant?.shadowfaxApiKey;
+  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'sandbox';
+  const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
   const baseUrl = getBaseUrl(env);
 
   if (!apiKey || sfxOrderId.startsWith('SFX-MOCK-')) {
