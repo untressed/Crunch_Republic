@@ -37,7 +37,10 @@ import {
   Lock,
   ChefHat,
   User,
-  Gift
+  Gift,
+  Bike,
+  Truck,
+  Navigation
 } from 'lucide-react';
 import { getDishImage } from '../utils/dishImageHelper';
 
@@ -264,11 +267,32 @@ const CustomerMenu = () => {
   const [tableError, setTableError] = useState(null);
   const [isTableVerified, setIsTableVerified] = useState(false);
   
-  // Corporate Delivery vs Dine-In state
+  // Corporate Delivery vs Dine-In vs Shadowfax Delivery state
   const [isCompanyDelivery, setIsCompanyDelivery] = useState(typeParam === 'company_delivery' || !!companyParam);
   const [companyName, setCompanyName] = useState(companyParam);
   const [deskNumber, setDeskNumber] = useState('');
-  const [orderType, setOrderType] = useState(typeParam === 'company_delivery' ? 'company_delivery' : 'dine_in');
+  const [orderType, setOrderType] = useState(() => {
+    if (typeParam === 'company_delivery' || companyParam) return 'company_delivery';
+    if (typeParam === 'delivery') return 'delivery';
+    if (typeParam === 'takeaway') return 'takeaway';
+    if (tableParam) return 'dine_in';
+    return 'dine_in';
+  });
+
+  // Direct Delivery (Shadowfax) Address & Tracking States
+  const [selectedChannel, setSelectedChannel] = useState(() => {
+    if (typeParam === 'company_delivery' || companyParam) return 'company_delivery';
+    if (typeParam === 'delivery') return 'delivery';
+    if (typeParam === 'takeaway') return 'takeaway';
+    if (tableParam) return 'dine_in';
+    return 'dine_in';
+  });
+  const [deliveryAddress, setDeliveryAddress] = useState(() => localStorage.getItem('qr_delivery_address') || '');
+  const [deliveryLandmark, setDeliveryLandmark] = useState(() => localStorage.getItem('qr_delivery_landmark') || '');
+  const [deliveryCity, setDeliveryCity] = useState(() => localStorage.getItem('qr_delivery_city') || 'New Delhi');
+  const [deliveryPincode, setDeliveryPincode] = useState(() => localStorage.getItem('qr_delivery_pincode') || '');
+  const [serviceability, setServiceability] = useState({ checking: false, checked: false, serviceable: true, message: '' });
+  const [lastActiveDeliveryOrder, setLastActiveDeliveryOrder] = useState(null);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -329,10 +353,11 @@ const CustomerMenu = () => {
       setLoading(true);
       setTableError(null);
       try {
-        const isTakeaway = typeParam === 'takeaway' || (!tableParam && !companyParam && !tokenParam);
+        const isDelivery = typeParam === 'delivery' || selectedChannel === 'delivery';
+        const isTakeaway = typeParam === 'takeaway' || (!tableParam && !companyParam && !tokenParam) || isDelivery;
         const isCorporate = !isTakeaway && (typeParam === 'company_delivery' || !!companyParam);
 
-        if (!isTakeaway) {
+        if (!isTakeaway && !isDelivery) {
           if (isCorporate) {
             if (!companyParam || !tokenParam) {
               setTableError('Corporate delivery access restricted. Please scan the official Crunch Republic QR code at your office.');
@@ -442,7 +467,7 @@ const CustomerMenu = () => {
     }
   }, [isTableVerified, tableNumber, loading]);
 
-  // 3. Socket.IO table room listener for live kitchen updates
+  // 3. Socket.IO table & order room listeners for live kitchen and delivery updates
   useEffect(() => {
     const currentRestId = restaurant?._id || effectiveRestaurantId;
     if (socket && tableNumber && currentRestId) {
@@ -457,6 +482,100 @@ const CustomerMenu = () => {
       };
     }
   }, [socket, tableNumber, restaurant?._id, effectiveRestaurantId]);
+
+  // Real-time tracking listener for placed delivery orders
+  const activeDeliveryOrderId = placedOrder?._id || lastActiveDeliveryOrder?._id || localStorage.getItem('last_active_delivery_order_id');
+
+  const fetchActiveDeliveryOrder = useCallback(async () => {
+    if (!activeDeliveryOrderId) return;
+    try {
+      const res = await fetch(`/api/delivery/shadowfax/track/${activeDeliveryOrderId}`);
+      const data = await res.json();
+      if (data.success && data.data) {
+        setLastActiveDeliveryOrder(prev => ({
+          ...(prev || {}),
+          ...data.data,
+          shadowfax: data.data.shadowfax || data.data
+        }));
+      }
+    } catch (err) {
+      console.error('Failed to fetch delivery status:', err);
+    }
+  }, [activeDeliveryOrderId]);
+
+  useEffect(() => {
+    if (activeDeliveryOrderId) {
+      fetchActiveDeliveryOrder();
+    }
+  }, [activeDeliveryOrderId, fetchActiveDeliveryOrder]);
+
+  useEffect(() => {
+    if (socket && activeDeliveryOrderId) {
+      socket.emit('join_order', activeDeliveryOrderId);
+
+      const handleDeliveryUpdated = (data) => {
+        if (data.orderId === activeDeliveryOrderId) {
+          setLastActiveDeliveryOrder(prev => ({
+            ...(prev || {}),
+            shadowfax: {
+              ...(prev?.shadowfax || {}),
+              ...data.shadowfax
+            }
+          }));
+        }
+      };
+
+      socket.on('delivery_updated', handleDeliveryUpdated);
+      socket.on('order_status_updated', fetchActiveDeliveryOrder);
+
+      return () => {
+        socket.off('delivery_updated', handleDeliveryUpdated);
+        socket.off('order_status_updated', fetchActiveDeliveryOrder);
+      };
+    }
+  }, [socket, activeDeliveryOrderId, fetchActiveDeliveryOrder]);
+
+  // Check Shadowfax Delivery Serviceability
+  const handleCheckServiceability = async (pincodeToCheck) => {
+    const pin = pincodeToCheck || deliveryPincode;
+    if (!pin || pin.length !== 6) return;
+    setServiceability(prev => ({ ...prev, checking: true, message: '' }));
+    try {
+      const restId = restaurant?._id || effectiveRestaurantId;
+      const res = await fetch('/api/delivery/shadowfax/serviceability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          restaurantId: restId,
+          deliveryPincode: pin
+        })
+      });
+      const data = await res.json();
+      if (data.success && data.data?.serviceable) {
+        setServiceability({
+          checking: false,
+          checked: true,
+          serviceable: true,
+          message: 'Delivery Available! Shadowfax Flash rider will deliver in 30-45 mins.'
+        });
+      } else {
+        setServiceability({
+          checking: false,
+          checked: true,
+          serviceable: false,
+          message: data.message || 'Shadowfax delivery is currently unavailable for this pincode.'
+        });
+      }
+    } catch (err) {
+      console.error('Serviceability check error:', err);
+      setServiceability({
+        checking: false,
+        checked: true,
+        serviceable: true,
+        message: 'Hyperlocal delivery ready'
+      });
+    }
+  };
 
   // Coupon handling
   const handleApplyCoupon = async (codeToApply) => {
@@ -626,8 +745,27 @@ const CustomerMenu = () => {
 
     setOrderLoading(true);
     try {
-      const isTakeaway = typeParam === 'takeaway' || (!tableParam && !companyParam && !tokenParam);
-      const computedOrderType = isTakeaway ? 'takeaway' : (isCompanyDelivery ? 'company_delivery' : 'dine_in');
+      const isDelivery = selectedChannel === 'delivery';
+      const isTakeaway = selectedChannel === 'takeaway' || (!tableParam && !companyParam && !tokenParam && !isDelivery);
+      const computedOrderType = isDelivery ? 'delivery' : (isTakeaway ? 'takeaway' : (isCompanyDelivery ? 'company_delivery' : 'dine_in'));
+
+      if (isDelivery) {
+        if (!deliveryAddress.trim()) {
+          setCheckoutError('Please enter your full delivery address (House / Flat / Street)');
+          setOrderLoading(false);
+          return;
+        }
+        if (!deliveryPincode.trim() || deliveryPincode.trim().length !== 6) {
+          setCheckoutError('Please enter a valid 6-digit delivery pincode');
+          setOrderLoading(false);
+          return;
+        }
+
+        localStorage.setItem('qr_delivery_address', deliveryAddress.trim());
+        localStorage.setItem('qr_delivery_landmark', deliveryLandmark.trim());
+        localStorage.setItem('qr_delivery_city', deliveryCity.trim());
+        localStorage.setItem('qr_delivery_pincode', deliveryPincode.trim());
+      }
 
       const response = await fetch('/api/orders', {
         method: 'POST',
@@ -637,14 +775,22 @@ const CustomerMenu = () => {
           orderType: computedOrderType,
           companyName: isCompanyDelivery ? companyName : '',
           deskNumber: isCompanyDelivery ? deskNumber : '',
-          tableNumber: isTakeaway ? 'Takeaway Counter' : (isCompanyDelivery ? (companyName + (deskNumber ? ` [Desk: ${deskNumber}]` : '')) : actualTable),
-          tableToken: isTakeaway ? undefined : tokenParam,
+          tableNumber: isDelivery
+            ? `Delivery [${deliveryPincode}]`
+            : (isTakeaway ? 'Takeaway Counter' : (isCompanyDelivery ? (companyName + (deskNumber ? ` [Desk: ${deskNumber}]` : '')) : actualTable)),
+          tableToken: (isTakeaway || isDelivery) ? undefined : tokenParam,
           customerName: actualName,
           customerMobile: actualMobile,
           specialInstructions: specialInstructions.trim(),
           paymentMethod: orderPaymentMode,
           paymentStatus: 'pending',
           couponCode: appliedCoupon ? appliedCoupon.code : '',
+          deliveryDetails: isDelivery ? {
+            address: deliveryAddress.trim(),
+            landmark: deliveryLandmark.trim(),
+            city: deliveryCity.trim(),
+            pincode: deliveryPincode.trim()
+          } : undefined,
           items: cart.map((i) => ({ dish: i.dishId, quantity: i.quantity })),
         }),
       });
@@ -652,6 +798,10 @@ const CustomerMenu = () => {
       const data = await response.json();
       if (data.success) {
         setPlacedOrder(data.data);
+        if (isDelivery) {
+          localStorage.setItem('last_active_delivery_order_id', data.data._id);
+          setLastActiveDeliveryOrder(data.data);
+        }
         setCart([]);
         setAppliedCoupon(null);
         setIsCartOpen(false);
@@ -665,7 +815,7 @@ const CustomerMenu = () => {
           handleOpenOnlineUpi(data.data._id);
         } else {
           setActiveTab('bill');
-          setBillSuccessMsg('Order Sent to Kitchen! Food preparation has started.');
+          setBillSuccessMsg(isDelivery ? 'Delivery Order Confirmed! Shadowfax rider will be assigned shortly.' : 'Order Sent to Kitchen! Food preparation has started.');
         }
       } else {
         setCheckoutError(data.message || 'Failed to submit order.');
@@ -1329,8 +1479,172 @@ const CustomerMenu = () => {
             </button>
           </div>
 
-          {/* Table Header / Live Dining & Kitchen Status Tracker */}
-          {tableOrders.length > 0 ? (
+          {/* Active Delivery Order Tracker (Shadowfax Hyperlocal) */}
+          {(() => {
+            const activeDelivery = (lastActiveDeliveryOrder || (placedOrder?.orderType === 'delivery' ? placedOrder : null)) || tableOrders.find(o => o.orderType === 'delivery');
+            if (!activeDelivery) return null;
+
+            const sfxStatus = activeDelivery.shadowfax?.status || 'allocating';
+            const isKitchenCooking = ['accepted', 'served', 'completed', 'paid'].includes(activeDelivery.status) || ['assigned', 'arrived_pickup', 'picked_up', 'delivered'].includes(sfxStatus);
+            const isRiderAssigned = ['assigned', 'arrived_pickup', 'picked_up', 'delivered'].includes(sfxStatus);
+            const isOutForDelivery = ['picked_up', 'delivered'].includes(sfxStatus);
+            const isDelivered = sfxStatus === 'delivered' || activeDelivery.status === 'served';
+            const progressPct = isDelivered ? '100%' : isOutForDelivery ? '75%' : isRiderAssigned ? '50%' : isKitchenCooking ? '25%' : '8%';
+
+            return (
+              <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-stone-900 text-white rounded-3xl p-5 shadow-2xl border border-amber-500/30 space-y-4 animate-fade-in relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3 relative z-10">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                      <Bike className="w-5 h-5 animate-pulse" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+                          Shadowfax Hyperlocal Tracker
+                        </span>
+                      </div>
+                      <h2 className="text-sm font-black text-white mt-0.5">
+                        {isDelivered ? 'Delivered at Doorstep! 🎉' : isOutForDelivery ? 'Rider is on the way! 🛵' : isRiderAssigned ? 'Rider Assigned to Order 🚴' : 'Kitchen Preparing Your Meal 🍳'}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider ${
+                    isDelivered ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
+                    isOutForDelivery ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30 animate-pulse' :
+                    'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                  }`}>
+                    {sfxStatus.replace('_', ' ')}
+                  </span>
+                </div>
+
+                {/* 5-Step Animated Delivery Stepper */}
+                <div className="relative pt-2 pb-1">
+                  <div className="absolute top-5 left-4 right-4 h-1 bg-slate-800 -z-0">
+                    <div
+                      className="h-full bg-gradient-to-r from-amber-500 to-amber-400 transition-all duration-700 rounded-full"
+                      style={{ width: progressPct }}
+                    />
+                  </div>
+
+                  <div className="relative z-10 flex justify-between items-start text-center">
+                    {/* Step 1: Confirmed */}
+                    <div className="flex flex-col items-center gap-1 w-1/5">
+                      <div className="w-7 h-7 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-xs shadow-md">
+                        ✓
+                      </div>
+                      <span className="text-[8px] font-black uppercase text-slate-200">Placed</span>
+                    </div>
+
+                    {/* Step 2: Preparing */}
+                    <div className="flex flex-col items-center gap-1 w-1/5">
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-xs shadow-md transition-all ${
+                        isKitchenCooking ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'
+                      }`}>
+                        {isKitchenCooking ? '✓' : '🍳'}
+                      </div>
+                      <span className={`text-[8px] font-black uppercase ${isKitchenCooking ? 'text-slate-200' : 'text-slate-500'}`}>Cooking</span>
+                    </div>
+
+                    {/* Step 3: Rider Assigned */}
+                    <div className="flex flex-col items-center gap-1 w-1/5">
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-xs shadow-md transition-all ${
+                        isRiderAssigned ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'
+                      }`}>
+                        {isRiderAssigned ? '✓' : '🛵'}
+                      </div>
+                      <span className={`text-[8px] font-black uppercase ${isRiderAssigned ? 'text-slate-200' : 'text-slate-500'}`}>Assigned</span>
+                    </div>
+
+                    {/* Step 4: Out for Delivery */}
+                    <div className="flex flex-col items-center gap-1 w-1/5">
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-xs shadow-md transition-all ${
+                        isOutForDelivery ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'
+                      }`}>
+                        {isOutForDelivery ? '✓' : '🛣️'}
+                      </div>
+                      <span className={`text-[8px] font-black uppercase ${isOutForDelivery ? 'text-slate-200' : 'text-slate-500'}`}>On Way</span>
+                    </div>
+
+                    {/* Step 5: Delivered */}
+                    <div className="flex flex-col items-center gap-1 w-1/5">
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-xs shadow-md transition-all ${
+                        isDelivered ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-400'
+                      }`}>
+                        {isDelivered ? '✓' : '📦'}
+                      </div>
+                      <span className={`text-[8px] font-black uppercase ${isDelivered ? 'text-slate-200' : 'text-slate-500'}`}>Delivered</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Rider Details & Live Map Card */}
+                {activeDelivery.shadowfax?.riderName ? (
+                  <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-xs">
+                          {activeDelivery.shadowfax.riderName.charAt(0)}
+                        </div>
+                        <div>
+                          <div className="text-xs font-black text-white">{activeDelivery.shadowfax.riderName}</div>
+                          <div className="text-[10px] text-amber-300 font-medium">Shadowfax Delivery Pilot</div>
+                        </div>
+                      </div>
+
+                      {activeDelivery.shadowfax.riderPhone && (
+                        <a
+                          href={`tel:${activeDelivery.shadowfax.riderPhone}`}
+                          className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-xs transition-transform active:scale-95"
+                        >
+                          <Smartphone className="w-3 h-3" />
+                          <span>Call Rider</span>
+                        </a>
+                      )}
+                    </div>
+
+                    {activeDelivery.shadowfax?.trackingUrl && (
+                      <a
+                        href={activeDelivery.shadowfax.trackingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-transform active:scale-95 shadow-md shadow-amber-500/20"
+                      >
+                        <Navigation className="w-3.5 h-3.5" />
+                        <span>Open Live GPS Tracking Map ➔</span>
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <div className="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-3 text-center space-y-1">
+                    <div className="text-[11px] font-bold text-amber-300 flex items-center justify-center gap-1.5">
+                      <Bike className="w-3.5 h-3.5 animate-bounce" />
+                      <span>Shadowfax is assigning the nearest delivery pilot...</span>
+                    </div>
+                    <p className="text-[10px] text-slate-400">
+                      Rider details and live GPS map tracking link will appear here in real-time.
+                    </p>
+                  </div>
+                )}
+
+                {/* Delivery Destination recap */}
+                {activeDelivery.deliveryDetails?.address && (
+                  <div className="text-xs text-slate-400 flex items-start gap-1.5 pt-1">
+                    <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                    <span>Delivering to: <strong className="text-slate-200">{activeDelivery.deliveryDetails.address}</strong> {activeDelivery.deliveryDetails.pincode && `(${activeDelivery.deliveryDetails.pincode})`}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Table Header / Live Dining & Kitchen Status Tracker (for Dine-In / Takeaway) */}
+          {tableOrders.length > 0 && !tableOrders.some(o => o.orderType === 'delivery') ? (
             <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white rounded-3xl p-5 shadow-xl border border-slate-700/60 space-y-4 animate-fade-in">
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
@@ -1853,15 +2167,133 @@ const CustomerMenu = () => {
 
             {/* Checkout Form */}
             <form onSubmit={handlePlaceOrder} className="space-y-3 shrink-0 border-t border-slate-100 pt-3">
+              {/* Order Channel Selector (Dine-In, Home Delivery, Takeaway) */}
+              {!isCompanyDelivery && (
+                <div className="flex flex-col gap-1">
+                  <label className="text-[9px] font-bold uppercase text-slate-400">Order Channel</label>
+                  <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChannel('dine_in')}
+                      className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1 transition-all ${
+                        selectedChannel === 'dine_in' ? 'bg-white text-brand-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      <Utensils className="w-3 h-3" />
+                      <span>Dine-In</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChannel('delivery')}
+                      className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1 transition-all ${
+                        selectedChannel === 'delivery' ? 'bg-white text-amber-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      <Bike className="w-3 h-3 text-amber-500" />
+                      <span>Delivery</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChannel('takeaway')}
+                      className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1 transition-all ${
+                        selectedChannel === 'takeaway' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      <Clock className="w-3 h-3" />
+                      <span>Takeaway</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Delivery Address Box (If Home/Office Delivery Selected) */}
+              {selectedChannel === 'delivery' && !isCompanyDelivery && (
+                <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-2xl space-y-2.5 animate-slide-up">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase text-amber-950 flex items-center gap-1">
+                      <Bike className="w-3.5 h-3.5 text-amber-600" />
+                      Delivery Destination (Shadowfax Flash)
+                    </span>
+                    <span className="text-[9px] font-extrabold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
+                      30-45 Mins
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[9px] font-bold uppercase text-slate-500">House / Flat / Street *</label>
+                    <input
+                      type="text"
+                      required
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      placeholder="e.g. Flat 402, Sunshine Heights, Main Road"
+                      className="w-full px-3 py-2 text-xs bg-white border border-amber-300/60 rounded-xl focus:outline-none focus:border-amber-500 font-medium"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[9px] font-bold uppercase text-slate-500">Pincode (6-digit) *</label>
+                      <input
+                        type="text"
+                        maxLength={6}
+                        required
+                        value={deliveryPincode}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, '');
+                          setDeliveryPincode(val);
+                          if (val.length === 6) {
+                            handleCheckServiceability(val);
+                          }
+                        }}
+                        placeholder="e.g. 110001"
+                        className="w-full px-3 py-2 text-xs bg-white border border-amber-300/60 rounded-xl focus:outline-none focus:border-amber-500 font-mono font-bold"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[9px] font-bold uppercase text-slate-500">City</label>
+                      <input
+                        type="text"
+                        value={deliveryCity}
+                        onChange={(e) => setDeliveryCity(e.target.value)}
+                        placeholder="e.g. New Delhi"
+                        className="w-full px-3 py-2 text-xs bg-white border border-amber-300/60 rounded-xl focus:outline-none focus:border-amber-500 font-medium"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[9px] font-bold uppercase text-slate-500">Landmark (Optional)</label>
+                    <input
+                      type="text"
+                      value={deliveryLandmark}
+                      onChange={(e) => setDeliveryLandmark(e.target.value)}
+                      placeholder="e.g. Opposite Central Park"
+                      className="w-full px-3 py-2 text-xs bg-white border border-amber-300/60 rounded-xl focus:outline-none focus:border-amber-500 font-medium"
+                    />
+                  </div>
+
+                  {serviceability.checked && (
+                    <div className={`p-2 rounded-xl text-[10px] font-bold flex items-center gap-1.5 ${
+                      serviceability.serviceable ? 'bg-emerald-100/80 text-emerald-900 border border-emerald-300' : 'bg-rose-100 text-rose-900 border border-rose-300'
+                    }`}>
+                      {serviceability.serviceable ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <Info className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
+                      <span>{serviceability.message}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
                   <label className="text-[9px] font-bold uppercase text-slate-400">
-                    {isCompanyDelivery ? 'Company' : 'Table'}
+                    {isCompanyDelivery ? 'Company' : selectedChannel === 'delivery' ? 'Channel' : 'Table'}
                   </label>
                   <input
                     type="text"
                     readOnly
-                    value={isCompanyDelivery ? companyName : tableNumber}
+                    value={isCompanyDelivery ? companyName : selectedChannel === 'delivery' ? 'Direct Delivery (Shadowfax)' : selectedChannel === 'takeaway' ? 'Takeaway Counter' : tableNumber}
                     className="w-full px-3 py-2 text-xs font-extrabold bg-slate-100 border border-slate-200 rounded-xl text-slate-700 cursor-not-allowed select-none truncate"
                   />
                 </div>

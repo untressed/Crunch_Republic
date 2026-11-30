@@ -158,6 +158,7 @@ app.use('/api/dishes', dishRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/offers', offerRoutes);
 app.use('/api/payment', paymentRoutes);
+app.use('/api/delivery', require('./routes/deliveryRoutes'));
 
 
 // Health Check Route

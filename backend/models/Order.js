@@ -42,7 +42,7 @@ const OrderSchema = new mongoose.Schema(
     },
     orderType: {
       type: String,
-      enum: ['dine_in', 'company_delivery', 'takeaway'],
+      enum: ['dine_in', 'company_delivery', 'takeaway', 'delivery'],
       default: 'dine_in',
     },
     companyName: {
@@ -52,6 +52,36 @@ const OrderSchema = new mongoose.Schema(
     deliveryAddress: {
       type: String,
       default: '',
+    },
+    deliveryDetails: {
+      address: { type: String, default: '' },
+      landmark: { type: String, default: '' },
+      city: { type: String, default: '' },
+      pincode: { type: String, default: '' },
+      latitude: { type: Number },
+      longitude: { type: Number },
+    },
+    // Shadowfax On-Demand Hyperlocal Delivery Integration
+    shadowfax: {
+      sfxOrderId: { type: String, default: '' },
+      clientOrderId: { type: String, default: '' },
+      status: {
+        type: String,
+        enum: ['unassigned', 'allocating', 'assigned', 'arrived_pickup', 'picked_up', 'out_for_delivery', 'delivered', 'cancelled'],
+        default: 'unassigned',
+      },
+      riderName: { type: String, default: '' },
+      riderPhone: { type: String, default: '' },
+      riderLatitude: { type: Number },
+      riderLongitude: { type: Number },
+      trackingUrl: { type: String, default: '' },
+      deliveryFee: { type: Number, default: 0 },
+      estimatedDeliveryTime: { type: Date },
+      dispatchedAt: { type: Date },
+      pickedUpAt: { type: Date },
+      deliveredAt: { type: Date },
+      cancelReason: { type: String, default: '' },
+      lastWebhookPayload: { type: mongoose.Schema.Types.Mixed, default: {} },
     },
     deskNumber: {
       type: String,

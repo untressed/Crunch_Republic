@@ -25,7 +25,11 @@ import {
   Receipt,
   Filter,
   Building2,
-  Building
+  Building,
+  Truck,
+  Bike,
+  Navigation,
+  MapPin
 } from 'lucide-react';
 
 const Orders = () => {
@@ -49,6 +53,9 @@ const Orders = () => {
 
   // Real-time in-app Bill Request Notification banner (No alert box!)
   const [billNotification, setBillNotification] = useState(null);
+
+  // Dispatching state for Shadowfax
+  const [dispatchingOrderId, setDispatchingOrderId] = useState(null);
 
   // Invoice Modal states
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
@@ -113,6 +120,34 @@ const Orders = () => {
         setSelectedOrder((curr) => curr?._id === updatedOrder._id ? updatedOrder : curr);
       });
 
+      // Real-time Shadowfax delivery updates
+      socket.on('delivery_updated', (deliveryData) => {
+        setOrders((prev) => prev.map(o => {
+          if (o._id === deliveryData.orderId) {
+            return {
+              ...o,
+              shadowfax: {
+                ...o.shadowfax,
+                ...deliveryData.shadowfax
+              }
+            };
+          }
+          return o;
+        }));
+        setSelectedOrder((curr) => {
+          if (curr?._id === deliveryData.orderId) {
+            return {
+              ...curr,
+              shadowfax: {
+                ...curr.shadowfax,
+                ...deliveryData.shadowfax
+              }
+            };
+          }
+          return curr;
+        });
+      });
+
       // Seamless In-App Notification replacing alert()
       socket.on('table_bill_requested', (billData) => {
         setBillNotification({
@@ -131,6 +166,7 @@ const Orders = () => {
         socket.off('new_order');
         socket.off('order_status_updated');
         socket.off('order_payment_updated');
+        socket.off('delivery_updated');
         socket.off('table_bill_requested');
       }
     };
@@ -223,6 +259,34 @@ const Orders = () => {
     }
   };
 
+  // Dispatch Shadowfax on-demand rider
+  const handleDispatchShadowfax = async (orderId) => {
+    setDispatchingOrderId(orderId);
+    try {
+      const res = await fetch(`/api/delivery/shadowfax/dispatch/${orderId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setOrders(prev => prev.map(o => o._id === orderId ? data.data : o));
+        if (selectedOrder?._id === orderId) {
+          setSelectedOrder(data.data);
+        }
+      } else {
+        alert(data.message || 'Failed to dispatch Shadowfax rider');
+      }
+    } catch (err) {
+      console.error('Shadowfax dispatch error:', err);
+      alert('Error connecting to delivery service');
+    } finally {
+      setDispatchingOrderId(null);
+    }
+  };
+
   const openDetailModal = (order) => {
     setSelectedOrder(order);
     setIsDetailOpen(true);
@@ -234,6 +298,8 @@ const Orders = () => {
       if (o.orderType && o.orderType !== 'dine_in') return false;
     } else if (orderTypeFilter === 'company_delivery') {
       if (o.orderType !== 'company_delivery') return false;
+    } else if (orderTypeFilter === 'delivery') {
+      if (o.orderType !== 'delivery') return false;
     }
     if (selectedCompanyFilter !== 'all') {
       if (o.companyName !== selectedCompanyFilter) return false;
@@ -258,6 +324,10 @@ const Orders = () => {
     const grandTotal = Number(((order.subtotal || 0) * 1.05).toFixed(2));
     const isPaid = order.paymentStatus === 'paid';
     const isCorporate = order.orderType === 'company_delivery';
+    const isDirectDelivery = order.orderType === 'delivery';
+    const isTakeaway = order.orderType === 'takeaway';
+    const hasShadowfax = !!order.shadowfax?.sfxOrderId;
+    const sfxStatus = order.shadowfax?.status || 'unassigned';
 
     return (
       <div
@@ -274,12 +344,21 @@ const Orders = () => {
           <div className="flex flex-col min-w-0 pr-2">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-sm font-black text-slate-800 tracking-tight truncate">
-                {order.tableNumber}
+                {isDirectDelivery ? 'Delivery Order' : order.tableNumber}
               </span>
               {isCorporate ? (
                 <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-[9px] font-black uppercase flex items-center gap-0.5 shrink-0">
                   <Building2 className="w-2.5 h-2.5" />
                   Office Delivery
+                </span>
+              ) : isDirectDelivery ? (
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-amber-900 text-[9px] font-black uppercase flex items-center gap-0.5 shrink-0">
+                  <Bike className="w-2.5 h-2.5 text-amber-600" />
+                  Shadowfax Flash
+                </span>
+              ) : isTakeaway ? (
+                <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9px] font-black uppercase flex items-center gap-0.5 shrink-0">
+                  Takeaway
                 </span>
               ) : (
                 <span className="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-black uppercase flex items-center gap-0.5 shrink-0">
@@ -293,6 +372,9 @@ const Orders = () => {
               <span>{order.customerName}</span>
               {order.deskNumber && (
                 <span className="text-slate-600 font-extrabold truncate">📍 Desk: {order.deskNumber}</span>
+              )}
+              {isDirectDelivery && order.deliveryDetails?.city && (
+                <span className="text-slate-600 font-extrabold truncate">📍 {order.deliveryDetails.city}</span>
               )}
             </div>
           </div>
@@ -318,6 +400,64 @@ const Orders = () => {
             {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>
+
+        {/* Shadowfax Delivery Box (If Delivery Order) */}
+        {isDirectDelivery && (
+          <div className="pl-1">
+            {hasShadowfax && sfxStatus !== 'unassigned' ? (
+              <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 text-[10px] space-y-1">
+                <div className="flex items-center justify-between font-bold">
+                  <span className="flex items-center gap-1.5 text-amber-950 font-black">
+                    <Bike className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
+                    {order.shadowfax.riderName ? `Rider: ${order.shadowfax.riderName}` : 'Assigning Rider...'}
+                  </span>
+                  <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                    sfxStatus === 'delivered' ? 'bg-emerald-100 text-emerald-800' :
+                    sfxStatus === 'picked_up' ? 'bg-blue-100 text-blue-800' :
+                    sfxStatus === 'cancelled' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                  }`}>
+                    {sfxStatus.replace('_', ' ')}
+                  </span>
+                </div>
+                {order.shadowfax.riderPhone && (
+                  <div className="text-slate-600 text-[10px] font-medium flex items-center gap-1">
+                    <Smartphone className="w-2.5 h-2.5 text-slate-400" />
+                    Phone: <span className="font-mono font-bold text-slate-800">{order.shadowfax.riderPhone}</span>
+                  </div>
+                )}
+                {order.shadowfax.trackingUrl && (
+                  <a
+                    href={order.shadowfax.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 text-amber-800 font-extrabold hover:text-amber-950 hover:underline pt-0.5"
+                  >
+                    <Navigation className="w-2.5 h-2.5 text-amber-600" />
+                    Open Live GPS Tracking Map ↗
+                  </a>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDispatchShadowfax(order._id);
+                }}
+                disabled={dispatchingOrderId === order._id}
+                className="w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-black rounded-xl text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs transition-all disabled:opacity-60"
+              >
+                {dispatchingOrderId === order._id ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Bike className="w-3.5 h-3.5" />
+                )}
+                <span>{dispatchingOrderId === order._id ? 'Connecting to Shadowfax...' : '🚀 Dispatch Shadowfax Rider'}</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Item count & Quick actions */}
         <div className="flex justify-between items-center pl-1 border-t border-slate-100 pt-2.5 text-[10px] text-slate-400 font-bold">
@@ -360,7 +500,7 @@ const Orders = () => {
               className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider transition-colors flex items-center justify-center gap-1 shadow-sm"
             >
               <Check className="w-3 h-3" />
-              <span>Mark Served</span>
+              <span>{isDirectDelivery ? 'Mark Dispatched / Complete' : 'Mark Served'}</span>
             </button>
           )}
 
@@ -529,7 +669,10 @@ const Orders = () => {
                   </button>
 
                   <button
-                    onClick={() => setOrderTypeFilter('company_delivery')}
+                    onClick={() => {
+                      setOrderTypeFilter('company_delivery');
+                      setSelectedCompanyFilter('all');
+                    }}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase transition-all flex items-center gap-1 ${
                       orderTypeFilter === 'company_delivery'
                         ? 'bg-white text-indigo-700 shadow-xs'
@@ -538,6 +681,21 @@ const Orders = () => {
                   >
                     <Building2 className="w-3 h-3 text-indigo-600" />
                     <span>Corporate Delivery</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setOrderTypeFilter('delivery');
+                      setSelectedCompanyFilter('all');
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase transition-all flex items-center gap-1 ${
+                      orderTypeFilter === 'delivery'
+                        ? 'bg-white text-amber-700 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <Bike className="w-3 h-3 text-amber-600" />
+                    <span>Shadowfax Delivery</span>
                   </button>
                 </div>
 
@@ -815,6 +973,16 @@ const Orders = () => {
                         <Building2 className="w-3.5 h-3.5 text-indigo-600" />
                         <span>Corporate Delivery</span>
                       </>
+                    ) : selectedOrder.orderType === 'delivery' ? (
+                      <>
+                        <Bike className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Direct Delivery (Shadowfax)</span>
+                      </>
+                    ) : selectedOrder.orderType === 'takeaway' ? (
+                      <>
+                        <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Takeaway</span>
+                      </>
                     ) : (
                       <>
                         <Utensils className="w-3.5 h-3.5 text-amber-600" />
@@ -826,10 +994,16 @@ const Orders = () => {
 
                 <div>
                   <span className="text-[10px] text-slate-400 uppercase font-bold block">
-                    {selectedOrder.orderType === 'company_delivery' ? 'Company & Desk' : 'Table Number'}
+                    {selectedOrder.orderType === 'company_delivery' 
+                      ? 'Company & Desk' 
+                      : selectedOrder.orderType === 'delivery'
+                      ? 'Delivery Area / City'
+                      : 'Table Number'}
                   </span>
                   <span className="font-black text-brand-600">
-                    {selectedOrder.tableNumber}
+                    {selectedOrder.orderType === 'delivery' 
+                      ? (selectedOrder.deliveryDetails?.city || 'Home Delivery') 
+                      : selectedOrder.tableNumber}
                   </span>
                 </div>
 
@@ -861,6 +1035,89 @@ const Orders = () => {
                 </div>
               </div>
             </div>
+
+            {/* Direct Delivery & Shadowfax Rider Card (If Delivery Order) */}
+            {selectedOrder.orderType === 'delivery' && (
+              <div className="bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl space-y-3">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <Bike className="w-4 h-4 text-amber-600" />
+                    <span className="text-xs font-black uppercase text-amber-950">Shadowfax Hyperlocal Delivery</span>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                    selectedOrder.shadowfax?.status === 'delivered' ? 'bg-emerald-100 text-emerald-800' :
+                    selectedOrder.shadowfax?.status === 'picked_up' ? 'bg-blue-100 text-blue-800' :
+                    selectedOrder.shadowfax?.status === 'cancelled' ? 'bg-rose-100 text-rose-800' :
+                    'bg-amber-100 text-amber-800'
+                  }`}>
+                    {selectedOrder.shadowfax?.status?.replace('_', ' ') || 'UNASSIGNED'}
+                  </span>
+                </div>
+
+                {/* Delivery Address */}
+                <div className="bg-white/80 p-3 rounded-xl border border-amber-200/50 space-y-1 text-xs">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-amber-600" /> Delivery Destination:
+                  </span>
+                  <p className="font-bold text-slate-800">
+                    {selectedOrder.deliveryDetails?.address || 'Address not provided'}
+                  </p>
+                  {(selectedOrder.deliveryDetails?.landmark || selectedOrder.deliveryDetails?.city) && (
+                    <p className="text-[11px] text-slate-600">
+                      {[selectedOrder.deliveryDetails?.landmark, selectedOrder.deliveryDetails?.city, selectedOrder.deliveryDetails?.pincode].filter(Boolean).join(', ')}
+                    </p>
+                  )}
+                </div>
+
+                {/* Shadowfax Rider details */}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="bg-white/80 p-2.5 rounded-xl border border-amber-200/50">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Rider Name</span>
+                    <span className="font-extrabold text-slate-800">
+                      {selectedOrder.shadowfax?.riderName || 'Not Assigned Yet'}
+                    </span>
+                  </div>
+
+                  <div className="bg-white/80 p-2.5 rounded-xl border border-amber-200/50">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Rider Contact</span>
+                    <span className="font-extrabold text-slate-800 font-mono">
+                      {selectedOrder.shadowfax?.riderPhone || '—'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Live tracking link and Dispatch Action */}
+                <div className="flex items-center gap-2 pt-1">
+                  {selectedOrder.shadowfax?.trackingUrl && (
+                    <a
+                      href={selectedOrder.shadowfax.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 py-2 px-3 bg-white hover:bg-slate-50 text-amber-900 border border-amber-300 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-xs"
+                    >
+                      <Navigation className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Live GPS Map</span>
+                    </a>
+                  )}
+
+                  {(!selectedOrder.shadowfax?.status || selectedOrder.shadowfax.status === 'unassigned' || selectedOrder.shadowfax.status === 'failed') && (
+                    <button
+                      type="button"
+                      onClick={() => handleDispatchShadowfax(selectedOrder._id)}
+                      disabled={dispatchingOrderId === selectedOrder._id}
+                      className="flex-1 py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-50"
+                    >
+                      {dispatchingOrderId === selectedOrder._id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Bike className="w-3.5 h-3.5" />
+                      )}
+                      <span>{dispatchingOrderId === selectedOrder._id ? 'Dispatching...' : 'Dispatch Rider Now'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Dishes Checklist Table */}
             <div className="border border-slate-200 rounded-2xl overflow-hidden">

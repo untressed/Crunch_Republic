@@ -79,6 +79,37 @@ const RestaurantSchema = new mongoose.Schema(
       min: 0,
       max: 100,
     },
+    // Shadowfax On-Demand Hyperlocal Delivery Configuration
+    shadowfaxEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    shadowfaxEnvironment: {
+      type: String,
+      enum: ['sandbox', 'production'],
+      default: 'sandbox',
+    },
+    shadowfaxApiKey: {
+      type: String,
+      default: '',
+    },
+    shadowfaxClientId: {
+      type: String,
+      default: '',
+    },
+    shadowfaxAutoDispatch: {
+      type: Boolean,
+      default: false, // Auto dispatch when kitchen accepts order
+    },
+    shadowfaxStoreLocation: {
+      address: { type: String, default: 'Main Cafe Street, Near City Center, Crunch Republic HQ' },
+      city: { type: String, default: 'Delhi' },
+      state: { type: String, default: 'Delhi' },
+      pincode: { type: String, default: '110001' },
+      contactNumber: { type: String, default: '+91 98765 43210' },
+      latitude: { type: Number, default: 28.6139 },
+      longitude: { type: Number, default: 77.2090 },
+    },
   },
   {
     timestamps: true,

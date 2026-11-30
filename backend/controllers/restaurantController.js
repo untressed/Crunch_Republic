@@ -100,6 +100,12 @@ const updateRestaurantProfile = async (req, res) => {
       developerSplitEnabled: req.body.developerSplitEnabled !== undefined ? req.body.developerSplitEnabled : restaurant.developerSplitEnabled,
       developerSplitVendorId: req.body.developerSplitVendorId !== undefined ? req.body.developerSplitVendorId : restaurant.developerSplitVendorId,
       developerSplitPercentage: req.body.developerSplitPercentage !== undefined ? Number(req.body.developerSplitPercentage) : restaurant.developerSplitPercentage,
+      shadowfaxEnabled: req.body.shadowfaxEnabled !== undefined ? req.body.shadowfaxEnabled : restaurant.shadowfaxEnabled,
+      shadowfaxEnvironment: req.body.shadowfaxEnvironment !== undefined ? req.body.shadowfaxEnvironment : restaurant.shadowfaxEnvironment,
+      shadowfaxApiKey: req.body.shadowfaxApiKey !== undefined ? req.body.shadowfaxApiKey : restaurant.shadowfaxApiKey,
+      shadowfaxClientId: req.body.shadowfaxClientId !== undefined ? req.body.shadowfaxClientId : restaurant.shadowfaxClientId,
+      shadowfaxAutoDispatch: req.body.shadowfaxAutoDispatch !== undefined ? req.body.shadowfaxAutoDispatch : restaurant.shadowfaxAutoDispatch,
+      shadowfaxStoreLocation: req.body.shadowfaxStoreLocation !== undefined ? { ...restaurant.shadowfaxStoreLocation, ...req.body.shadowfaxStoreLocation } : restaurant.shadowfaxStoreLocation,
     };
 
     // If tables are provided, update them

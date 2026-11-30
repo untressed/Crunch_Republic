@@ -322,6 +322,33 @@ const updateOrderStatus = async (req, res) => {
     if (status === 'paid' && order.paymentMethod === 'unpaid') {
       order.paymentMethod = req.body.paymentMethod || 'cash';
     }
+
+    // Auto-dispatch Shadowfax if enabled and order is a delivery order
+    if (status === 'accepted' && (order.orderType === 'delivery' || order.orderType === 'company_delivery')) {
+      const restaurant = await Restaurant.findOne({ owner: req.user._id });
+      if (restaurant && restaurant.shadowfaxEnabled && restaurant.shadowfaxAutoDispatch && (!order.shadowfax || order.shadowfax.status === 'unassigned')) {
+        try {
+          const shadowfaxService = require('../services/shadowfaxService');
+          const sfxResult = await shadowfaxService.createDeliveryOrder(order, restaurant);
+          if (sfxResult.success) {
+            order.shadowfax = {
+              sfxOrderId: sfxResult.sfxOrderId,
+              clientOrderId: sfxResult.clientOrderId,
+              status: sfxResult.status || 'allocating',
+              riderName: sfxResult.riderName || 'Assigning Rider...',
+              riderPhone: sfxResult.riderPhone || '',
+              trackingUrl: sfxResult.trackingUrl || '',
+              deliveryFee: sfxResult.deliveryFee || 0,
+              dispatchedAt: new Date(),
+              lastWebhookPayload: sfxResult.raw || {}
+            };
+          }
+        } catch (err) {
+          console.error('Auto dispatch error:', err.message);
+        }
+      }
+    }
+
     await order.save();
 
     // Broadcast status change to owner and table room

@@ -18,7 +18,12 @@ import {
   Key,
   Percent,
   Layers,
-  HelpCircle
+  HelpCircle,
+  Truck,
+  Bike,
+  Copy,
+  Check,
+  Navigation
 } from 'lucide-react';
 
 const Profile = () => {
@@ -36,6 +41,24 @@ const Profile = () => {
   const [developerSplitEnabled, setDeveloperSplitEnabled] = useState(false);
   const [developerSplitVendorId, setDeveloperSplitVendorId] = useState('');
   const [developerSplitPercentage, setDeveloperSplitPercentage] = useState(5);
+  
+  // Shadowfax Integration States
+  const [shadowfaxEnabled, setShadowfaxEnabled] = useState(false);
+  const [shadowfaxEnvironment, setShadowfaxEnvironment] = useState('sandbox');
+  const [shadowfaxApiKey, setShadowfaxApiKey] = useState('');
+  const [shadowfaxClientId, setShadowfaxClientId] = useState('');
+  const [shadowfaxAutoDispatch, setShadowfaxAutoDispatch] = useState(false);
+  const [shadowfaxStoreLocation, setShadowfaxStoreLocation] = useState({
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
+    contactPhone: '',
+    latitude: 28.6139,
+    longitude: 77.2090
+  });
+  const [copiedWebhook, setCopiedWebhook] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
 
@@ -55,6 +78,30 @@ const Profile = () => {
       setDeveloperSplitEnabled(restaurant.developerSplitEnabled || false);
       setDeveloperSplitVendorId(restaurant.developerSplitVendorId || '');
       setDeveloperSplitPercentage(restaurant.developerSplitPercentage !== undefined ? restaurant.developerSplitPercentage : 5);
+      
+      // Shadowfax
+      setShadowfaxEnabled(restaurant.shadowfaxEnabled || false);
+      setShadowfaxEnvironment(restaurant.shadowfaxEnvironment || 'sandbox');
+      setShadowfaxApiKey(restaurant.shadowfaxApiKey || '');
+      setShadowfaxClientId(restaurant.shadowfaxClientId || '');
+      setShadowfaxAutoDispatch(restaurant.shadowfaxAutoDispatch || false);
+      if (restaurant.shadowfaxStoreLocation) {
+        setShadowfaxStoreLocation({
+          address: restaurant.shadowfaxStoreLocation.address || restaurant.address || '',
+          city: restaurant.shadowfaxStoreLocation.city || '',
+          state: restaurant.shadowfaxStoreLocation.state || '',
+          pincode: restaurant.shadowfaxStoreLocation.pincode || '',
+          contactPhone: restaurant.shadowfaxStoreLocation.contactPhone || restaurant.contactNumber || '',
+          latitude: restaurant.shadowfaxStoreLocation.latitude || 28.6139,
+          longitude: restaurant.shadowfaxStoreLocation.longitude || 77.2090
+        });
+      } else {
+        setShadowfaxStoreLocation(prev => ({
+          ...prev,
+          address: restaurant.address || '',
+          contactPhone: restaurant.contactNumber || ''
+        }));
+      }
     }
   }, [restaurant]);
 
@@ -102,6 +149,12 @@ const Profile = () => {
           developerSplitEnabled,
           developerSplitVendorId,
           developerSplitPercentage,
+          shadowfaxEnabled,
+          shadowfaxEnvironment,
+          shadowfaxApiKey,
+          shadowfaxClientId,
+          shadowfaxAutoDispatch,
+          shadowfaxStoreLocation,
         }),
       });
 
@@ -412,6 +465,197 @@ const Profile = () => {
                       <p className="text-[11px] leading-relaxed text-slate-500">
                         When a diner pays ₹1,000 online via Cashfree, {developerSplitPercentage}% (₹{(1000 * (developerSplitPercentage / 100)).toFixed(0)}) automatically routes to your developer account, and the remaining {(100 - developerSplitPercentage)}% (₹{(1000 * ((100 - developerSplitPercentage) / 100)).toFixed(0)}) settles directly to the restaurant bank account via Cashfree Easy Split.
                       </p>
+                    </div>
+                  </div>
+
+                  {/* 3. Shadowfax On-Demand Hyperlocal Delivery Integration */}
+                  <div className="surface-card p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-5">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600">
+                          <Bike className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            Shadowfax Hyperlocal Delivery
+                            <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">On-Demand Flash</span>
+                          </h3>
+                          <p className="text-xs text-slate-400">Automated rider dispatch, live GPS tracking, and delivery fee sync</p>
+                        </div>
+                      </div>
+
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={shadowfaxEnabled}
+                          onChange={(e) => setShadowfaxEnabled(e.target.checked)}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Environment */}
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Shadowfax Environment</label>
+                        <select
+                          value={shadowfaxEnvironment}
+                          onChange={(e) => setShadowfaxEnvironment(e.target.value)}
+                          className="w-full px-4 py-2.5 surface-input font-medium bg-white"
+                        >
+                          <option value="sandbox">Sandbox (Testing / Mock Rider Simulator)</option>
+                          <option value="production">Production (Live Flash Riders)</option>
+                        </select>
+                        <span className="text-[9px] text-slate-400">Sandbox mode automatically simulates rider assignment and delivery steps if keys are pending</span>
+                      </div>
+
+                      {/* Client ID / Store ID */}
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Shadowfax Client / Store ID</label>
+                        <div className="relative">
+                          <Store className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                          <input
+                            type="text"
+                            value={shadowfaxClientId}
+                            onChange={(e) => setShadowfaxClientId(e.target.value)}
+                            placeholder="e.g. CRUNCH_REP_001"
+                            className="w-full pl-9 pr-4 py-2.5 surface-input font-medium font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      {/* API Key */}
+                      <div className="md:col-span-2 flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Shadowfax API Token (Authorization)</label>
+                        <div className="relative">
+                          <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                          <input
+                            type="password"
+                            value={shadowfaxApiKey}
+                            onChange={(e) => setShadowfaxApiKey(e.target.value)}
+                            placeholder="Enter your Shadowfax Flash API Token"
+                            className="w-full pl-9 pr-4 py-2.5 surface-input font-medium font-mono text-xs"
+                          />
+                        </div>
+                        <span className="text-[9px] text-slate-400">Sent in headers as Token &lt;API_KEY&gt;</span>
+                      </div>
+
+                      {/* Auto-Dispatch Toggle */}
+                      <div className="md:col-span-2 flex items-center justify-between p-3.5 bg-amber-50/60 border border-amber-200/60 rounded-xl">
+                        <div>
+                          <h4 className="text-xs font-bold text-amber-900 uppercase tracking-tight flex items-center gap-1.5">
+                            <Truck className="w-3.5 h-3.5 text-amber-600" />
+                            Auto-Dispatch Rider on Order Acceptance
+                          </h4>
+                          <p className="text-[11px] text-amber-700/80">
+                            Automatically book Shadowfax rider the instant kitchen accepts a delivery order
+                          </p>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={shadowfaxAutoDispatch}
+                            onChange={(e) => setShadowfaxAutoDispatch(e.target.checked)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
+                        </label>
+                      </div>
+
+                      {/* Store Pickup Location Details */}
+                      <div className="md:col-span-2 space-y-3 pt-2">
+                        <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                          Store Pickup Address for Riders
+                        </h4>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div className="md:col-span-2 flex flex-col gap-1">
+                            <label className="text-[10px] font-bold text-slate-400">Pickup Address</label>
+                            <input
+                              type="text"
+                              value={shadowfaxStoreLocation.address}
+                              onChange={(e) => setShadowfaxStoreLocation({ ...shadowfaxStoreLocation, address: e.target.value })}
+                              placeholder="Full cafe street address"
+                              className="w-full px-3 py-2 surface-input text-xs"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-[10px] font-bold text-slate-400">Store Contact Phone</label>
+                            <input
+                              type="text"
+                              value={shadowfaxStoreLocation.contactPhone}
+                              onChange={(e) => setShadowfaxStoreLocation({ ...shadowfaxStoreLocation, contactPhone: e.target.value })}
+                              placeholder="Phone for rider coordination"
+                              className="w-full px-3 py-2 surface-input text-xs"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-[10px] font-bold text-slate-400">City</label>
+                            <input
+                              type="text"
+                              value={shadowfaxStoreLocation.city}
+                              onChange={(e) => setShadowfaxStoreLocation({ ...shadowfaxStoreLocation, city: e.target.value })}
+                              placeholder="e.g. New Delhi"
+                              className="w-full px-3 py-2 surface-input text-xs"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-[10px] font-bold text-slate-400">State</label>
+                            <input
+                              type="text"
+                              value={shadowfaxStoreLocation.state}
+                              onChange={(e) => setShadowfaxStoreLocation({ ...shadowfaxStoreLocation, state: e.target.value })}
+                              placeholder="e.g. Delhi"
+                              className="w-full px-3 py-2 surface-input text-xs"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-[10px] font-bold text-slate-400">Pincode</label>
+                            <input
+                              type="text"
+                              value={shadowfaxStoreLocation.pincode}
+                              onChange={(e) => setShadowfaxStoreLocation({ ...shadowfaxStoreLocation, pincode: e.target.value })}
+                              placeholder="e.g. 110001"
+                              className="w-full px-3 py-2 surface-input text-xs font-mono"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Webhook Configuration */}
+                      <div className="md:col-span-2 p-3.5 bg-slate-900 text-slate-100 rounded-xl space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
+                            Shadowfax Live Webhook Callback URL
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const webhookUrl = `${window.location.origin}/api/delivery/shadowfax/webhook`;
+                              navigator.clipboard.writeText(webhookUrl);
+                              setCopiedWebhook(true);
+                              setTimeout(() => setCopiedWebhook(false), 2000);
+                            }}
+                            className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] font-medium flex items-center gap-1 transition-all"
+                          >
+                            {copiedWebhook ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                            {copiedWebhook ? 'Copied' : 'Copy URL'}
+                          </button>
+                        </div>
+                        <p className="text-[10px] text-slate-300 font-mono bg-slate-950/60 p-2 rounded border border-white/10 select-all">
+                          {typeof window !== 'undefined' ? `${window.location.origin}/api/delivery/shadowfax/webhook` : '/api/delivery/shadowfax/webhook'}
+                        </p>
+                        <p className="text-[10px] text-slate-400">
+                          Paste this callback URL into your Shadowfax Merchant Dashboard under Webhooks to receive real-time rider assignment, live location coordinates, and delivery completion events.
+                        </p>
+                      </div>
+
                     </div>
                   </div>
 
