@@ -291,10 +291,116 @@ const handleWebhook = async (req, res) => {
   }
 };
 
+/**
+ * Helper to normalize an OpenStreetMap Nominatim place into structured delivery fields
+ */
+const formatNominatimResult = (place) => {
+  const addr = place.address || {};
+  const streetParts = [
+    addr.house_number,
+    addr.building || addr.amenity || addr.shop,
+    addr.road || addr.pedestrian || addr.footway,
+    addr.neighbourhood || addr.suburb || addr.residential || addr.quarter
+  ].filter(Boolean);
+
+  const city = addr.city || addr.town || addr.village || addr.municipality || addr.state_district || '';
+  const pincode = (addr.postcode || '').replace(/\D/g, '').slice(0, 6);
+
+  return {
+    displayName: place.display_name || '',
+    address: streetParts.length > 0 ? streetParts.join(', ') : (place.display_name || '').split(',').slice(0, 3).join(',').trim(),
+    landmark: addr.amenity || addr.suburb || addr.neighbourhood || '',
+    city,
+    state: addr.state || '',
+    pincode,
+    latitude: Number(place.lat),
+    longitude: Number(place.lon),
+  };
+};
+
+// @desc    Search address / area suggestions via OpenStreetMap Nominatim
+// @route   GET /api/delivery/geocode/search?q=...
+// @access  Public
+const searchLocation = async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim();
+    if (!q || q.length < 3) {
+      return res.status(200).json({ success: true, data: [] });
+    }
+
+    const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=in&limit=5&q=${encodeURIComponent(q)}`;
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'CrunchRepublic-Delivery/1.0 (https://thecrunchrepublic.com)',
+        'Accept-Language': 'en-IN,en;q=0.9',
+      },
+    });
+
+    if (!response.ok) {
+      return res.status(200).json({ success: true, data: [] });
+    }
+
+    const raw = await response.json();
+    const results = Array.isArray(raw) ? raw.map(formatNominatimResult) : [];
+    res.status(200).json({ success: true, data: results });
+  } catch (error) {
+    console.error('Geocode search error:', error.message);
+    res.status(200).json({ success: true, data: [] });
+  }
+};
+
+// @desc    Reverse geocode lat/lng pin to structured address & pincode
+// @route   GET /api/delivery/geocode/reverse?lat=...&lng=...
+// @access  Public
+const reverseGeocode = async (req, res) => {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return res.status(400).json({ success: false, message: 'Valid lat and lng are required' });
+    }
+
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${lat}&lon=${lng}`;
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'CrunchRepublic-Delivery/1.0 (https://thecrunchrepublic.com)',
+        'Accept-Language': 'en-IN,en;q=0.9',
+      },
+    });
+
+    if (!response.ok) {
+      return res.status(200).json({
+        success: true,
+        data: { latitude: lat, longitude: lng, address: '', city: '', state: '', pincode: '', landmark: '', displayName: '' },
+      });
+    }
+
+    const raw = await response.json();
+    res.status(200).json({ success: true, data: formatNominatimResult(raw) });
+  } catch (error) {
+    console.error('Reverse geocode error:', error.message);
+    res.status(200).json({
+      success: true,
+      data: {
+        latitude: Number(req.query.lat),
+        longitude: Number(req.query.lng),
+        address: '',
+        city: '',
+        state: '',
+        pincode: '',
+        landmark: '',
+        displayName: '',
+      },
+    });
+  }
+};
+
 module.exports = {
   checkServiceability,
   dispatchShadowfax,
   trackShadowfax,
   cancelShadowfax,
-  handleWebhook
+  handleWebhook,
+  searchLocation,
+  reverseGeocode
 };

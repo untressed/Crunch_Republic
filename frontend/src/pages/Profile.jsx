@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import CrunchLogo from '../components/CrunchLogo';
 import { useAuth } from '../context/AuthContext';
+
+const LocationPickerMap = lazy(() => import('../components/LocationPickerMap'));
 import { 
   Save, 
   Store, 
@@ -567,8 +569,35 @@ const Profile = () => {
                       <div className="md:col-span-2 space-y-3 pt-2">
                         <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                           <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                          Store Pickup Address for Riders
+                          Store Pickup Address & Map Pin for Riders
                         </h4>
+
+                        <Suspense
+                          fallback={
+                            <div className="h-48 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-500 gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
+                              <span>Loading store map picker...</span>
+                            </div>
+                          }
+                        >
+                          <LocationPickerMap
+                            latitude={shadowfaxStoreLocation.latitude}
+                            longitude={shadowfaxStoreLocation.longitude}
+                            heightClass="h-48"
+                            placeholder="Search cafe / restaurant location on map..."
+                            onLocationSelect={(place) => {
+                              setShadowfaxStoreLocation((prev) => ({
+                                ...prev,
+                                latitude: place.latitude || prev.latitude,
+                                longitude: place.longitude || prev.longitude,
+                                address: place.address || prev.address,
+                                city: place.city || prev.city,
+                                state: place.state || prev.state,
+                                pincode: place.pincode || prev.pincode,
+                              }));
+                            }}
+                          />
+                        </Suspense>
                         
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div className="md:col-span-2 flex flex-col gap-1">

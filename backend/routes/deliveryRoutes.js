@@ -5,7 +5,9 @@ const {
   dispatchShadowfax,
   trackShadowfax,
   cancelShadowfax,
-  handleWebhook
+  handleWebhook,
+  searchLocation,
+  reverseGeocode
 } = require('../controllers/deliveryController');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -13,6 +15,8 @@ const { protect } = require('../middleware/authMiddleware');
 router.post('/shadowfax/serviceability', checkServiceability);
 router.get('/shadowfax/track/:orderId', trackShadowfax);
 router.post('/shadowfax/webhook', handleWebhook);
+router.get('/geocode/search', searchLocation);
+router.get('/geocode/reverse', reverseGeocode);
 
 // Private restaurant owner endpoints
 router.post('/shadowfax/dispatch/:orderId', protect, dispatchShadowfax);

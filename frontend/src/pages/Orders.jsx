@@ -1068,6 +1068,17 @@ const Orders = () => {
                       {[selectedOrder.deskNumber ? `Desk: ${selectedOrder.deskNumber}` : '', selectedOrder.deliveryDetails?.landmark, selectedOrder.deliveryDetails?.city, selectedOrder.deliveryDetails?.pincode].filter(Boolean).join(', ')}
                     </p>
                   )}
+                  {selectedOrder.deliveryDetails?.latitude && selectedOrder.deliveryDetails?.longitude && (
+                    <a
+                      href={`https://www.google.com/maps?q=${selectedOrder.deliveryDetails.latitude},${selectedOrder.deliveryDetails.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-700 hover:text-amber-900 hover:underline pt-1"
+                    >
+                      <Navigation className="w-3 h-3 text-amber-600" />
+                      <span>View Customer Pin on Map ({Number(selectedOrder.deliveryDetails.latitude).toFixed(4)}, {Number(selectedOrder.deliveryDetails.longitude).toFixed(4)}) ↗</span>
+                    </a>
+                  )}
                 </div>
 
                 {/* Shadowfax Rider details */}

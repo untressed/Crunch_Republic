@@ -44,8 +44,9 @@ import {
 } from 'lucide-react';
 import { getDishImage } from '../utils/dishImageHelper';
 
-// Code-split heavy invoice modal for on-demand loading
+// Code-split heavy modals & interactive map for on-demand loading
 const InvoiceModal = lazy(() => import('../components/InvoiceModal'));
+const LocationPickerMap = lazy(() => import('../components/LocationPickerMap'));
 
 const categoryEmojiMap = {
   'Tea & Coffee': '☕',
@@ -289,6 +290,14 @@ const CustomerMenu = () => {
   const [deliveryLandmark, setDeliveryLandmark] = useState(() => localStorage.getItem('qr_delivery_landmark') || '');
   const [deliveryCity, setDeliveryCity] = useState(() => localStorage.getItem('qr_delivery_city') || 'New Delhi');
   const [deliveryPincode, setDeliveryPincode] = useState(() => localStorage.getItem('qr_delivery_pincode') || '');
+  const [deliveryCoords, setDeliveryCoords] = useState(() => {
+    const savedLat = Number(localStorage.getItem('qr_delivery_lat'));
+    const savedLng = Number(localStorage.getItem('qr_delivery_lng'));
+    return {
+      latitude: Number.isFinite(savedLat) && savedLat !== 0 ? savedLat : 28.6139,
+      longitude: Number.isFinite(savedLng) && savedLng !== 0 ? savedLng : 77.2090,
+    };
+  });
   const [serviceability, setServiceability] = useState({ checking: false, checked: false, serviceable: true, message: '' });
   const [lastActiveDeliveryOrder, setLastActiveDeliveryOrder] = useState(null);
 
@@ -534,9 +543,10 @@ const CustomerMenu = () => {
   }, [socket, activeDeliveryOrderId, fetchActiveDeliveryOrder]);
 
   // Check Shadowfax Delivery Serviceability
-  const handleCheckServiceability = async (pincodeToCheck) => {
+  const handleCheckServiceability = async (pincodeToCheck, coordsToCheck) => {
     const pin = pincodeToCheck || deliveryPincode;
-    if (!pin || pin.length !== 6) return;
+    const coords = coordsToCheck || deliveryCoords;
+    if (!pin && !coords?.latitude) return;
     setServiceability(prev => ({ ...prev, checking: true, message: '' }));
     try {
       const restId = restaurant?._id || effectiveRestaurantId;
@@ -545,23 +555,26 @@ const CustomerMenu = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           restaurantId: restId,
-          deliveryPincode: pin
+          deliveryPincode: pin,
+          dropLat: coords?.latitude,
+          dropLng: coords?.longitude
         })
       });
       const data = await res.json();
       if (data.success && data.data?.serviceable) {
+        const eta = data.data?.estimatedMinutes || 35;
         setServiceability({
           checking: false,
           checked: true,
           serviceable: true,
-          message: 'Delivery Available! Shadowfax Flash rider will deliver in 30-45 mins.'
+          message: `Delivery Available! Shadowfax Flash rider can deliver in ~${eta} mins.`
         });
       } else {
         setServiceability({
           checking: false,
           checked: true,
           serviceable: false,
-          message: data.message || 'Shadowfax delivery is currently unavailable for this pincode.'
+          message: data.message || 'Shadowfax delivery is currently unavailable for this location.'
         });
       }
     } catch (err) {
@@ -573,6 +586,21 @@ const CustomerMenu = () => {
         message: 'Hyperlocal delivery ready'
       });
     }
+  };
+
+  // Handle interactive map pin selection
+  const handleMapLocationSelect = (place) => {
+    if (place.latitude && place.longitude) {
+      setDeliveryCoords({ latitude: place.latitude, longitude: place.longitude });
+    }
+    if (place.address) setDeliveryAddress(place.address);
+    if (place.city) setDeliveryCity(place.city);
+    if (place.pincode) setDeliveryPincode(place.pincode);
+    if (place.landmark && !deliveryLandmark) setDeliveryLandmark(place.landmark);
+    handleCheckServiceability(place.pincode || deliveryPincode, {
+      latitude: place.latitude,
+      longitude: place.longitude,
+    });
   };
 
   // Coupon handling
@@ -763,6 +791,8 @@ const CustomerMenu = () => {
         localStorage.setItem('qr_delivery_landmark', deliveryLandmark.trim());
         localStorage.setItem('qr_delivery_city', deliveryCity.trim());
         localStorage.setItem('qr_delivery_pincode', deliveryPincode.trim());
+        localStorage.setItem('qr_delivery_lat', String(deliveryCoords.latitude));
+        localStorage.setItem('qr_delivery_lng', String(deliveryCoords.longitude));
       }
 
       const response = await fetch('/api/orders', {
@@ -787,7 +817,9 @@ const CustomerMenu = () => {
             address: deliveryAddress.trim(),
             landmark: deliveryLandmark.trim(),
             city: deliveryCity.trim(),
-            pincode: deliveryPincode.trim()
+            pincode: deliveryPincode.trim(),
+            latitude: deliveryCoords.latitude,
+            longitude: deliveryCoords.longitude
           } : undefined,
           items: cart.map((i) => ({ dish: i.dishId, quantity: i.quantity })),
         }),
@@ -2220,6 +2252,23 @@ const CustomerMenu = () => {
                       30-45 Mins
                     </span>
                   </div>
+
+                  {/* Interactive Map Picker (Search, GPS, Tap/Drag Pin) */}
+                  <Suspense
+                    fallback={
+                      <div className="h-44 rounded-2xl bg-slate-100 border border-amber-200 flex items-center justify-center text-xs font-bold text-slate-500 gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
+                        <span>Loading interactive map...</span>
+                      </div>
+                    }
+                  >
+                    <LocationPickerMap
+                      latitude={deliveryCoords.latitude}
+                      longitude={deliveryCoords.longitude}
+                      onLocationSelect={handleMapLocationSelect}
+                      heightClass="h-44"
+                    />
+                  </Suspense>
 
                   <div className="flex flex-col gap-1">
                     <label className="text-[9px] font-bold uppercase text-slate-500">House / Flat / Street *</label>
