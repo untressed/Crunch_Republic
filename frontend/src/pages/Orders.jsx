@@ -299,7 +299,7 @@ const Orders = () => {
     } else if (orderTypeFilter === 'company_delivery') {
       if (o.orderType !== 'company_delivery') return false;
     } else if (orderTypeFilter === 'delivery') {
-      if (o.orderType !== 'delivery') return false;
+      if (o.orderType !== 'delivery' && !(o.shadowfax?.sfxOrderId && o.shadowfax?.status !== 'unassigned')) return false;
     }
     if (selectedCompanyFilter !== 'all') {
       if (o.companyName !== selectedCompanyFilter) return false;
@@ -326,6 +326,7 @@ const Orders = () => {
     const isCorporate = order.orderType === 'company_delivery';
     const isDirectDelivery = order.orderType === 'delivery';
     const isTakeaway = order.orderType === 'takeaway';
+    const supportsShadowfax = isDirectDelivery || isCorporate;
     const hasShadowfax = !!order.shadowfax?.sfxOrderId;
     const sfxStatus = order.shadowfax?.status || 'unassigned';
 
@@ -401,8 +402,8 @@ const Orders = () => {
           </span>
         </div>
 
-        {/* Shadowfax Delivery Box (If Delivery Order) */}
-        {isDirectDelivery && (
+        {/* Shadowfax Delivery Box (If Direct or Corporate Delivery Order) */}
+        {supportsShadowfax && (
           <div className="pl-1">
             {hasShadowfax && sfxStatus !== 'unassigned' ? (
               <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 text-[10px] space-y-1">
@@ -500,7 +501,7 @@ const Orders = () => {
               className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider transition-colors flex items-center justify-center gap-1 shadow-sm"
             >
               <Check className="w-3 h-3" />
-              <span>{isDirectDelivery ? 'Mark Dispatched / Complete' : 'Mark Served'}</span>
+              <span>{supportsShadowfax ? 'Mark Dispatched / Complete' : 'Mark Served'}</span>
             </button>
           )}
 
@@ -1036,8 +1037,8 @@ const Orders = () => {
               </div>
             </div>
 
-            {/* Direct Delivery & Shadowfax Rider Card (If Delivery Order) */}
-            {selectedOrder.orderType === 'delivery' && (
+            {/* Direct Delivery & Shadowfax Rider Card (If Delivery or Corporate Order) */}
+            {(selectedOrder.orderType === 'delivery' || selectedOrder.orderType === 'company_delivery') && (
               <div className="bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl space-y-3">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-2">
@@ -1060,11 +1061,11 @@ const Orders = () => {
                     <MapPin className="w-3 h-3 text-amber-600" /> Delivery Destination:
                   </span>
                   <p className="font-bold text-slate-800">
-                    {selectedOrder.deliveryDetails?.address || 'Address not provided'}
+                    {selectedOrder.deliveryDetails?.address || selectedOrder.deliveryAddress || selectedOrder.companyName || 'Address not provided'}
                   </p>
-                  {(selectedOrder.deliveryDetails?.landmark || selectedOrder.deliveryDetails?.city) && (
+                  {(selectedOrder.deliveryDetails?.landmark || selectedOrder.deliveryDetails?.city || selectedOrder.deskNumber) && (
                     <p className="text-[11px] text-slate-600">
-                      {[selectedOrder.deliveryDetails?.landmark, selectedOrder.deliveryDetails?.city, selectedOrder.deliveryDetails?.pincode].filter(Boolean).join(', ')}
+                      {[selectedOrder.deskNumber ? `Desk: ${selectedOrder.deskNumber}` : '', selectedOrder.deliveryDetails?.landmark, selectedOrder.deliveryDetails?.city, selectedOrder.deliveryDetails?.pincode].filter(Boolean).join(', ')}
                     </p>
                   )}
                 </div>

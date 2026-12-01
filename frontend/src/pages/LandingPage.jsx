@@ -129,7 +129,7 @@ const LandingPage = () => {
 
           <div className="flex items-center gap-3">
             <SmartAction
-              href={getMenuUrl('type=takeaway')}
+              href={getMenuUrl('type=delivery')}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand-600 hover:bg-brand-500 active:scale-95 text-white text-xs sm:text-sm font-black uppercase tracking-wider shadow-lg shadow-brand-600/30 transition-all"
             >
               <ShoppingBag className="w-4 h-4" />
@@ -169,11 +169,11 @@ const LandingPage = () => {
               {/* Action Buttons */}
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
                 <SmartAction
-                  href={getMenuUrl('type=takeaway')}
+                  href={getMenuUrl('type=delivery')}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-gradient-to-r from-brand-600 to-rose-600 hover:from-brand-500 hover:to-rose-500 text-white font-black text-sm uppercase tracking-wider shadow-xl shadow-brand-600/30 hover:shadow-brand-600/50 hover:scale-[1.02] active:scale-[0.98] transition-all"
                 >
                   <ShoppingBag className="w-5 h-5" />
-                  <span>Order Takeaway & Pickup</span>
+                  <span>Order Delivery & Pickup</span>
                 </SmartAction>
 
                 <a
@@ -231,7 +231,7 @@ const LandingPage = () => {
                   </div>
 
                   <SmartAction
-                    href={getMenuUrl('type=takeaway')}
+                    href={getMenuUrl('type=delivery')}
                     className="w-full flex items-center justify-between p-3 rounded-xl bg-stone-800/90 hover:bg-stone-700/90 border border-stone-700 text-stone-200 text-xs font-bold transition-all group"
                   >
                     <span>Browse complete digital menu</span>
@@ -294,7 +294,7 @@ const LandingPage = () => {
                 <div className="mt-5 pt-4 border-t border-stone-800 flex items-center justify-between">
                   <span className="text-lg font-black text-white">₹{dish.price}</span>
                   <SmartAction
-                    href={getMenuUrl('type=takeaway')}
+                    href={getMenuUrl('type=delivery')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold uppercase tracking-wider transition-colors"
                   >
                     <span>Order</span>
@@ -307,7 +307,7 @@ const LandingPage = () => {
 
           <div className="mt-12 text-center">
             <SmartAction
-              href={getMenuUrl('type=takeaway')}
+              href={getMenuUrl('type=delivery')}
               className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-white text-xs font-black uppercase tracking-wider transition-all"
             >
               <span>View All 52 Dishes & Drinks</span>
@@ -362,7 +362,7 @@ const LandingPage = () => {
               </div>
             </div>
 
-            {/* Mode 2: Direct Takeaway */}
+            {/* Mode 2: Direct Delivery & Self-Pickup */}
             <div className="bg-gradient-to-b from-stone-900 to-stone-950 rounded-3xl p-8 border-2 border-brand-600/60 flex flex-col justify-between shadow-xl shadow-brand-950/50 relative">
               <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase tracking-wider">
                 Instant Online
@@ -372,14 +372,14 @@ const LandingPage = () => {
                 <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center">
                   <ShoppingBag className="w-6 h-6" />
                 </div>
-                <h3 className="text-xl font-black text-white">2. Direct Takeaway & Pickup</h3>
+                <h3 className="text-xl font-black text-white">2. Doorstep Delivery & Pickup</h3>
                 <p className="text-xs text-stone-300 leading-relaxed">
-                  Ordering from home, office, or walk-in counter? Open our digital menu, customize your order, enter your mobile number, and pay online. We'll have it hot and packed for you.
+                  Ordering from home, office, or on the go? Choose fast Shadowfax doorstep delivery with live GPS tracking, or opt for quick self-pickup at our counter.
                 </p>
                 <div className="pt-2 space-y-2 text-xs text-stone-300">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span>No wait in billing lines</span>
+                    <span>30-45 min express delivery via Shadowfax</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -390,7 +390,7 @@ const LandingPage = () => {
 
               <div className="mt-8 pt-4 border-t border-stone-800/80">
                 <SmartAction
-                  href={getMenuUrl('type=takeaway')}
+                  href={getMenuUrl('type=delivery')}
                   className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-black text-xs uppercase tracking-wider transition-all"
                 >
                   <span>Order Now</span>
@@ -486,11 +486,11 @@ const LandingPage = () => {
             <div className="md:col-span-3 space-y-3">
               <h4 className="text-xs font-black text-white uppercase tracking-wider">Explore Menu</h4>
               <ul className="space-y-2">
-                <li><SmartAction href={getMenuUrl('type=takeaway')} className="hover:text-white transition-colors">Burgers & Corn Dogs</SmartAction></li>
-                <li><SmartAction href={getMenuUrl('type=takeaway')} className="hover:text-white transition-colors">Specialty Animal Fries</SmartAction></li>
-                <li><SmartAction href={getMenuUrl('type=takeaway')} className="hover:text-white transition-colors">Artisanal Pastas & Wraps</SmartAction></li>
-                <li><SmartAction href={getMenuUrl('type=takeaway')} className="hover:text-white transition-colors">Handcrafted Shakes & Mocktails</SmartAction></li>
-                <li><SmartAction href={getMenuUrl('type=takeaway')} className="hover:text-white transition-colors">Hot Hazelnut Coffee & Chai</SmartAction></li>
+                <li><SmartAction href={getMenuUrl('type=delivery')} className="hover:text-white transition-colors">Burgers & Corn Dogs</SmartAction></li>
+                <li><SmartAction href={getMenuUrl('type=delivery')} className="hover:text-white transition-colors">Specialty Animal Fries</SmartAction></li>
+                <li><SmartAction href={getMenuUrl('type=delivery')} className="hover:text-white transition-colors">Artisanal Pastas & Wraps</SmartAction></li>
+                <li><SmartAction href={getMenuUrl('type=delivery')} className="hover:text-white transition-colors">Handcrafted Shakes & Mocktails</SmartAction></li>
+                <li><SmartAction href={getMenuUrl('type=delivery')} className="hover:text-white transition-colors">Hot Hazelnut Coffee & Chai</SmartAction></li>
               </ul>
             </div>
 

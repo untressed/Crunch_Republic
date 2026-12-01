@@ -21,6 +21,7 @@ const createOrder = async (req, res) => {
       companyName,
       deskNumber,
       deliveryAddress,
+      deliveryDetails,
       customerName, 
       customerMobile, 
       specialInstructions, 
@@ -192,13 +193,38 @@ const createOrder = async (req, res) => {
       ? (companyName + (deskNumber ? ` [Desk: ${deskNumber}]` : ''))
       : (tableNumber || 'Table 1');
 
+    // Resolve delivery details & company address fallback
+    let resolvedDeliveryDetails = deliveryDetails && typeof deliveryDetails === 'object' ? { ...deliveryDetails } : {};
+    let resolvedDeliveryAddress = deliveryAddress || resolvedDeliveryDetails.address || '';
+
+    if (orderType === 'company_delivery' && companyName && !resolvedDeliveryAddress) {
+      const matchedCompany = (restaurant.companies || []).find(
+        c => c.name && c.name.toLowerCase() === companyName.trim().toLowerCase()
+      );
+      if (matchedCompany?.address) {
+        resolvedDeliveryAddress = matchedCompany.address;
+        resolvedDeliveryDetails.address = matchedCompany.address;
+      } else {
+        resolvedDeliveryAddress = companyName + (deskNumber ? `, Desk: ${deskNumber}` : '');
+        resolvedDeliveryDetails.address = resolvedDeliveryAddress;
+      }
+    }
+
     // Create the order
     const order = await Order.create({
       restaurant: restaurant.owner,
       orderType,
       companyName: companyName || '',
       deskNumber: deskNumber || '',
-      deliveryAddress: deliveryAddress || '',
+      deliveryAddress: resolvedDeliveryAddress,
+      deliveryDetails: Object.keys(resolvedDeliveryDetails).length > 0 ? {
+        address: resolvedDeliveryDetails.address || '',
+        landmark: resolvedDeliveryDetails.landmark || '',
+        city: resolvedDeliveryDetails.city || '',
+        pincode: resolvedDeliveryDetails.pincode || '',
+        latitude: resolvedDeliveryDetails.latitude,
+        longitude: resolvedDeliveryDetails.longitude,
+      } : undefined,
       tableNumber: assignedTable,
       customerName,
       customerMobile,
@@ -358,6 +384,7 @@ const updateOrderStatus = async (req, res) => {
       io.to(ownerRoom).emit('order_status_updated', order);
       io.to(`table_${order.tableNumber}_${order.restaurant}`).emit('table_order_updated', order);
       io.to(`order_${order._id}`).emit('table_order_updated', order);
+      io.to(`order_${order._id}`).emit('order_status_updated', order);
     }
 
     res.status(200).json({ success: true, data: order });

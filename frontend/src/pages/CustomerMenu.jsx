@@ -273,19 +273,17 @@ const CustomerMenu = () => {
   const [deskNumber, setDeskNumber] = useState('');
   const [orderType, setOrderType] = useState(() => {
     if (typeParam === 'company_delivery' || companyParam) return 'company_delivery';
-    if (typeParam === 'delivery') return 'delivery';
     if (typeParam === 'takeaway') return 'takeaway';
-    if (tableParam) return 'dine_in';
-    return 'dine_in';
+    if (tableParam && tokenParam) return 'dine_in';
+    return 'delivery';
   });
 
   // Direct Delivery (Shadowfax) Address & Tracking States
   const [selectedChannel, setSelectedChannel] = useState(() => {
     if (typeParam === 'company_delivery' || companyParam) return 'company_delivery';
-    if (typeParam === 'delivery') return 'delivery';
     if (typeParam === 'takeaway') return 'takeaway';
-    if (tableParam) return 'dine_in';
-    return 'dine_in';
+    if (tableParam && tokenParam) return 'dine_in';
+    return 'delivery';
   });
   const [deliveryAddress, setDeliveryAddress] = useState(() => localStorage.getItem('qr_delivery_address') || '');
   const [deliveryLandmark, setDeliveryLandmark] = useState(() => localStorage.getItem('qr_delivery_landmark') || '');
@@ -1481,7 +1479,9 @@ const CustomerMenu = () => {
 
           {/* Active Delivery Order Tracker (Shadowfax Hyperlocal) */}
           {(() => {
-            const activeDelivery = (lastActiveDeliveryOrder || (placedOrder?.orderType === 'delivery' ? placedOrder : null)) || tableOrders.find(o => o.orderType === 'delivery');
+            const activeDelivery =
+              (lastActiveDeliveryOrder || (placedOrder?.orderType === 'delivery' ? placedOrder : null)) ||
+              tableOrders.find(o => o.orderType === 'delivery' || (o.orderType === 'company_delivery' && o.shadowfax?.sfxOrderId && o.shadowfax?.status !== 'unassigned'));
             if (!activeDelivery) return null;
 
             const sfxStatus = activeDelivery.shadowfax?.status || 'allocating';
@@ -2167,21 +2167,23 @@ const CustomerMenu = () => {
 
             {/* Checkout Form */}
             <form onSubmit={handlePlaceOrder} className="space-y-3 shrink-0 border-t border-slate-100 pt-3">
-              {/* Order Channel Selector (Dine-In, Home Delivery, Takeaway) */}
+              {/* Order Channel Selector (Dine-In when at table, or Delivery / Self-Pickup) */}
               {!isCompanyDelivery && (
                 <div className="flex flex-col gap-1">
                   <label className="text-[9px] font-bold uppercase text-slate-400">Order Channel</label>
-                  <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedChannel('dine_in')}
-                      className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1 transition-all ${
-                        selectedChannel === 'dine_in' ? 'bg-white text-brand-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                      }`}
-                    >
-                      <Utensils className="w-3 h-3" />
-                      <span>Dine-In</span>
-                    </button>
+                  <div className={`grid ${tableParam && tokenParam ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5 p-1 bg-slate-100 rounded-xl`}>
+                    {tableParam && tokenParam && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedChannel('dine_in')}
+                        className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1 transition-all ${
+                          selectedChannel === 'dine_in' ? 'bg-white text-brand-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        <Utensils className="w-3 h-3" />
+                        <span>Dine-In</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setSelectedChannel('delivery')}
@@ -2200,7 +2202,7 @@ const CustomerMenu = () => {
                       }`}
                     >
                       <Clock className="w-3 h-3" />
-                      <span>Takeaway</span>
+                      <span>Self-Pickup</span>
                     </button>
                   </div>
                 </div>
