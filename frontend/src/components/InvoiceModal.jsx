@@ -269,7 +269,13 @@ const InvoiceModal = ({
             <div style="font-size: 10px; font-weight: 800; color: #dc2626; letter-spacing: 1px; margin-bottom: 4px;">BUILD YOUR OWN. TOP IT. LOVE IT.</div>
             ${restaurant.address ? `<div class="restaurant-sub">${restaurant.address}</div>` : ''}
             ${restaurant.contactNumber ? `<div class="restaurant-sub">Phone: ${restaurant.contactNumber}</div>` : ''}
-            <div class="bill-tag">Crunch Republic Dining Receipt</div>
+            <div class="restaurant-sub" style="margin-top: 5px; font-weight: 700; color: #1e293b; font-family: monospace; font-size: 10.5px;">
+              GSTIN: ${restaurant.gstNumber || '09BTZPG5176J2ZR'} &nbsp;|&nbsp; SAC: ${restaurant.sacCode || '996331'}
+            </div>
+            <div class="restaurant-sub" style="font-weight: 700; color: #1e293b; font-family: monospace; font-size: 10.5px;">
+              FSSAI Lic. No.: ${restaurant.fssaiNumber || '22726922000975'}
+            </div>
+            <div class="bill-tag">TAX INVOICE</div>
           </div>
 
           <div class="meta-grid">
@@ -446,8 +452,15 @@ const InvoiceModal = ({
               {restaurant.contactNumber && (
                 <p className="text-[11px] text-slate-400 font-medium mt-0.5">Contact: {restaurant.contactNumber}</p>
               )}
-              <div className="mt-2 inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-slate-100 text-slate-700 border border-slate-200">
-                Tax Invoice / Guest Bill
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] font-mono font-bold text-slate-700 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 w-fit mx-auto">
+                <span>GSTIN: {restaurant.gstNumber || '09BTZPG5176J2ZR'}</span>
+                <span className="text-slate-300">|</span>
+                <span>FSSAI: {restaurant.fssaiNumber || '22726922000975'}</span>
+                <span className="text-slate-300">|</span>
+                <span>SAC: {restaurant.sacCode || '996331'}</span>
+              </div>
+              <div className="mt-2 inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-slate-900 text-white border border-slate-800">
+                Tax Invoice
               </div>
             </div>
 

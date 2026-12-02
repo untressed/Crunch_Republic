@@ -46,6 +46,22 @@ const RestaurantSchema = new mongoose.Schema(
       type: String,
       default: 'merchant@okaxis',
     },
+    // Statutory Tax & Food Safety Licenses (Printed on Tax Invoices / Bills)
+    gstNumber: {
+      type: String,
+      default: '09BTZPG5176J2ZR',
+      trim: true,
+    },
+    fssaiNumber: {
+      type: String,
+      default: '22726922000975',
+      trim: true,
+    },
+    sacCode: {
+      type: String,
+      default: '996331',
+      trim: true,
+    },
     // Cashfree Payment Gateway Settings
     cashfreeAppId: {
       type: String,

@@ -36,6 +36,9 @@ const Profile = () => {
   const [openingHours, setOpeningHours] = useState('');
   const [logo, setLogo] = useState('');
   const [upiId, setUpiId] = useState('');
+  const [gstNumber, setGstNumber] = useState('09BTZPG5176J2ZR');
+  const [fssaiNumber, setFssaiNumber] = useState('22726922000975');
+  const [sacCode, setSacCode] = useState('996331');
   const [cashfreeAppId, setCashfreeAppId] = useState('');
   const [cashfreeSecretKey, setCashfreeSecretKey] = useState('');
   const [cashfreeEnvironment, setCashfreeEnvironment] = useState('sandbox');
@@ -73,6 +76,9 @@ const Profile = () => {
       setOpeningHours(restaurant.openingHours || '');
       setLogo(restaurant.logo || '');
       setUpiId(restaurant.upiId || 'crunchrepublic@okaxis');
+      setGstNumber(restaurant.gstNumber || '09BTZPG5176J2ZR');
+      setFssaiNumber(restaurant.fssaiNumber || '22726922000975');
+      setSacCode(restaurant.sacCode || '996331');
       setCashfreeAppId(restaurant.cashfreeAppId || '');
       setCashfreeSecretKey(restaurant.cashfreeSecretKey || '');
       setCashfreeEnvironment(restaurant.cashfreeEnvironment || 'sandbox');
@@ -144,6 +150,9 @@ const Profile = () => {
           logo,
           tables: restaurant?.tables || [],
           upiId,
+          gstNumber,
+          fssaiNumber,
+          sacCode,
           cashfreeAppId,
           cashfreeSecretKey,
           cashfreeEnvironment,
@@ -330,6 +339,43 @@ const Profile = () => {
                           className="w-full pl-9 pr-4 py-2.5 surface-input font-medium resize-none"
                         ></textarea>
                       </div>
+                    </div>
+
+                    {/* GSTIN */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">GSTIN Number (Printed on Bill)</label>
+                      <input
+                        type="text"
+                        value={gstNumber}
+                        onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+                        placeholder="e.g. 09BTZPG5176J2ZR"
+                        className="w-full px-4 py-2.5 surface-input font-mono font-bold text-xs uppercase"
+                      />
+                    </div>
+
+                    {/* FSSAI License No */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">FSSAI License No. (Printed on Bill)</label>
+                      <input
+                        type="text"
+                        value={fssaiNumber}
+                        onChange={(e) => setFssaiNumber(e.target.value)}
+                        placeholder="e.g. 22726922000975"
+                        className="w-full px-4 py-2.5 surface-input font-mono font-bold text-xs"
+                      />
+                    </div>
+
+                    {/* SAC Code */}
+                    <div className="flex flex-col gap-1.5 md:col-span-2">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">GST SAC Code (Restaurant Service)</label>
+                      <input
+                        type="text"
+                        value={sacCode}
+                        onChange={(e) => setSacCode(e.target.value)}
+                        placeholder="996331"
+                        className="w-full px-4 py-2.5 surface-input font-mono font-bold text-xs"
+                      />
+                      <span className="text-[9px] text-slate-400">Default 996331 (Restaurant & Food Services) printed alongside GSTIN on customer bills</span>
                     </div>
                   </div>
 
