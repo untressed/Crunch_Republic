@@ -37,6 +37,7 @@ const Dishes = () => {
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [price, setPrice] = useState('');
+  const [originalPrice, setOriginalPrice] = useState('');
   const [description, setDescription] = useState('');
   const [isVeg, setIsVeg] = useState(true);
   const [isAvailable, setIsAvailable] = useState(true);
@@ -93,6 +94,7 @@ const Dishes = () => {
     setName('');
     setCategoryId(categories[0]._id);
     setPrice('');
+    setOriginalPrice('');
     setDescription('');
     setIsVeg(true);
     setIsAvailable(true);
@@ -110,6 +112,7 @@ const Dishes = () => {
     setName(dish.name);
     setCategoryId(dish.category?._id || categories[0]?._id);
     setPrice(dish.price.toString());
+    setOriginalPrice(dish.originalPrice ? dish.originalPrice.toString() : '');
     setDescription(dish.description || '');
     setIsVeg(dish.isVeg);
     setIsAvailable(dish.isAvailable);
@@ -272,7 +275,7 @@ const Dishes = () => {
             quantity: ci.quantity,
             price: ci.price,
           })) : [],
-          originalPrice: isCombo ? comboOriginalTotal : 0,
+          originalPrice: isCombo ? comboOriginalTotal : (originalPrice !== '' ? Number(originalPrice) : 0),
         }),
       });
 
@@ -351,13 +354,25 @@ const Dishes = () => {
               <p className="text-xs text-slate-400 mt-1 font-medium">Add photos, tags, customizable descriptions and sold-out controls.</p>
             </div>
 
-            <button
-              onClick={openAddModal}
-              className="bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold uppercase tracking-widest px-4 py-2.5 rounded-xl transition-all shadow-md shadow-brand-500/10 flex items-center gap-1.5 shrink-0"
-            >
-              <Plus className="w-4.5 h-4.5" />
-              <span>Add New Dish</span>
-            </button>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <a
+                href="/printable-menu.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all flex items-center gap-1.5 shrink-0"
+              >
+                <Percent className="w-4 h-4 text-amber-600" />
+                <span>Printable 20% OFF Menu</span>
+              </a>
+
+              <button
+                onClick={openAddModal}
+                className="bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold uppercase tracking-widest px-4 py-2.5 rounded-xl transition-all shadow-md shadow-brand-500/10 flex items-center gap-1.5 shrink-0"
+              >
+                <Plus className="w-4.5 h-4.5" />
+                <span>Add New Dish</span>
+              </button>
+            </div>
           </div>
 
           {/* Catalog grid */}
@@ -436,10 +451,15 @@ const Dishes = () => {
                       <h4 className="font-extrabold text-slate-800 text-xs tracking-tight truncate leading-tight group-hover:text-brand-600 transition-colors">{dish.name}</h4>
                       <div className="flex items-baseline gap-1.5 shrink-0">
                         <span className="text-xs font-black text-brand-600">₹{dish.price.toFixed(0)}</span>
-                        {dish.isCombo && dish.originalPrice > dish.price && (
-                          <span className="text-[10px] text-slate-400 line-through font-bold">
-                            ₹{dish.originalPrice.toFixed(0)}
-                          </span>
+                        {dish.originalPrice > dish.price && (
+                          <>
+                            <span className="text-[10px] text-slate-400 line-through font-bold">
+                              ₹{dish.originalPrice.toFixed(0)}
+                            </span>
+                            <span className="text-[9px] font-black text-emerald-700 bg-emerald-50 px-1 rounded border border-emerald-200">
+                              {Math.round(((dish.originalPrice - dish.price) / dish.originalPrice) * 100)}% OFF
+                            </span>
+                          </>
                         )}
                       </div>
                     </div>
@@ -734,7 +754,7 @@ const Dishes = () => {
 
             <div className="flex flex-col gap-1.5">
               <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {isCombo ? 'Special Combo Price (₹) *' : 'Dish Price (₹) *'}
+                {isCombo ? 'Special Combo Price (₹) *' : 'Final Selling Price (₹) *'}
               </label>
               <input
                 type="number"
@@ -747,6 +767,36 @@ const Dishes = () => {
                 className="w-full px-4 py-2.5 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-brand-500 font-black"
               />
             </div>
+
+            {!isCombo && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Original MRP (Strikethrough ₹)
+                </label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={originalPrice}
+                    onChange={(e) => setOriginalPrice(e.target.value)}
+                    placeholder="Optional (e.g. 124)"
+                    className="w-full px-3 py-2.5 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-brand-500 font-bold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = Number(price);
+                      if (p > 0) setOriginalPrice(String(Math.round(p / 0.8)));
+                    }}
+                    className="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase shrink-0"
+                    title="Auto-calculate MRP for 20% OFF"
+                  >
+                    +20% OFF
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-col gap-1.5">
               <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Category Tag *</label>

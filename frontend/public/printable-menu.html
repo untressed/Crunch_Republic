@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crunch Republic Noida — Official 20% OFF Printable Menu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --forest: #062818;
+      --forest-mid: #0a3c24;
+      --cream: #fcf5dc;
+      --cream-soft: #f6ebc4;
+      --gold: #d4a638;
+      --gold-light: #f6da75;
+      --gold-dark: #9c7216;
+      --ink: #1a1813;
+      --crimson: #b91c1c;
+      --muted: #6b6352;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d120f;
+      font-family: 'Inter', sans-serif;
+      color: var(--ink);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    /* Floating Print / Export Bar */
+    .toolbar {
+      position: sticky;
+      top: 12px;
+      z-index: 100;
+      background: rgba(18, 18, 20, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 10px 18px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .toolbar-title {
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-right: 6px;
+    }
+    .toolbar-badge {
+      background: #dc2626;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+    }
+    .btn {
+      border: none;
+      cursor: pointer;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #121214;
+    }
+    .btn-dark {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+    }
+
+    /* Menu Spread Grid */
+    .spread {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 1580px;
+    }
+
+    /* Single Poster Page (A3 / Poster Ratio) */
+    .poster {
+      width: 750px;
+      background: radial-gradient(circle at 50% 20%, #0d4429 0%, #052213 70%, #03150c 100%);
+      border: 4px solid var(--gold);
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+    }
+
+    /* Ornate inner gold border */
+    .poster-frame {
+      border: 2px solid rgba(246, 218, 117, 0.72);
+      border-radius: 8px;
+      padding: 14px;
+      position: relative;
+      background: linear-gradient(180deg, rgba(10,60,36,0.92) 0%, rgba(6,40,24,0.98) 100%);
+    }
+
+    /* Gold Corner Filigree SVG */
+    .corner {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .corner.tl { top: 4px; left: 4px; }
+    .corner.tr { top: 4px; right: 4px; transform: scaleX(-1); }
+    .corner.bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+    .corner.br { bottom: 4px; right: 4px; transform: scale(-1); }
+
+    /* Header Section with Cream Arch */
+    .poster-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 148px;
+      margin-bottom: 6px;
+    }
+    .arch-card {
+      background: radial-gradient(circle at center, #fffdf0 0%, #f8ecc3 100%);
+      border: 3px solid var(--gold);
+      border-radius: 140px 140px 24px 24px;
+      padding: 14px 42px 12px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(156,114,22,0.25);
+      position: relative;
+      z-index: 3;
+      min-width: 340px;
+    }
+    .brand-cr {
+      font-family: 'Cinzel', serif;
+      font-size: 40px;
+      font-weight: 900;
+      letter-spacing: -2px;
+      color: #0b2416;
+      line-height: 0.9;
+      position: relative;
+      display: inline-block;
+    }
+    .brand-crown {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      color: #d97706;
+    }
+    .brand-crunch {
+      font-family: 'Inter', sans-serif;
+      font-size: 27px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #0b2416;
+      line-height: 1.05;
+      margin-top: 2px;
+    }
+    .brand-republic {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      color: var(--gold-dark);
+      margin-top: 1px;
+    }
+    .brand-republic::before,
+    .brand-republic::after {
+      content: "";
+      height: 1.5px;
+      width: 26px;
+      background: var(--gold-dark);
+    }
+    .brand-tagline {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 12px;
+      font-weight: 700;
+      color: #2f2a1d;
+      margin-top: 4px;
+    }
+
+    /* Side Decorations */
+    .header-side-left {
+      position: absolute;
+      left: 6px;
+      top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 2;
+    }
+    .header-side-right {
+      position: absolute;
+      right: 4px;
+      top: 4px;
+      z-index: 2;
+    }
+    .hero-dish-thumb {
+      width: 118px;
+      height: 118px;
+      border-radius: 999px;
+      object-fit: cover;
+      border: 3px solid var(--gold-light);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55);
+      background: #062818;
+    }
+
+    /* Promo Ribbon: FLAT 20% OFF ON ALL ITEMS */
+    .promo-ribbon {
+      background: linear-gradient(90deg, #991b1b 0%, #dc2626 50%, #991b1b 100%);
+      border: 1.5px solid var(--gold-light);
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin: 4px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: fit-content;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .promo-ribbon span {
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .promo-pill {
+      background: #fbbf24;
+      color: #141414 !important;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px !important;
+      font-weight: 900 !important;
+    }
+
+    /* Main Gold-Edged Section Title Banner */
+    .menu-title-banner {
+      background: linear-gradient(90deg, transparent 0%, rgba(212,166,56,0.22) 15%, rgba(212,166,56,0.35) 50%, rgba(212,166,56,0.22) 85%, transparent 100%);
+      border-top: 2px solid var(--gold);
+      border-bottom: 2px solid var(--gold);
+      text-align: center;
+      padding: 5px 0;
+      margin-bottom: 10px;
+    }
+    .menu-title-banner h1 {
+      font-family: 'Cinzel', serif;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.09em;
+      color: var(--gold-light);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+    }
+
+    /* Cream Menu Body Panel */
+    .menu-body {
+      background: radial-gradient(circle at top, #fffef6 0%, #f8ecc7 100%);
+      border: 2.5px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      position: relative;
+      box-shadow: inset 0 0 25px rgba(156,114,22,0.14);
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .col-divider {
+      border-right: 1.5px dashed rgba(156, 114, 22, 0.35);
+      padding-right: 12px;
+    }
+
+    /* Category Header Banner */
+    .cat-header {
+      background: linear-gradient(135deg, #093520 0%, #052013 100%);
+      border: 1.5px solid var(--gold);
+      border-radius: 999px;
+      padding: 3.5px 12px;
+      text-align: center;
+      margin-bottom: 5px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+    }
+    .cat-header h2 {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--gold-light);
+    }
+    .cat-sub {
+      font-family: 'Inter', sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      color: #f4e6b3;
+      letter-spacing: 0.03em;
+    }
+
+    /* Standard Item Row */
+    .item-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11px;
+      line-height: 1.32;
+      padding: 2px 0;
+      border-bottom: 1px dotted rgba(120, 100, 50, 0.25);
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-name {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      color: #1c1914;
+      flex: 1;
+      min-width: 0;
+    }
+    .price-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mrp {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #7c715e;
+      text-decoration: line-through;
+    }
+    .final-price {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #0b3b23;
+    }
+    .off-tag {
+      font-size: 7.5px;
+      font-weight: 900;
+      background: #dc2626;
+      color: #fff;
+      padding: 1px 4px;
+      border-radius: 3px;
+      letter-spacing: 0.02em;
+      vertical-align: middle;
+    }
+
+    /* 3-Variant Matrix Table (Rice & Noodles: Veg | Egg | Non-Veg) */
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5px;
+      margin-top: 2px;
+    }
+    .matrix-table th {
+      font-size: 8.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #093520;
+      border-bottom: 1.5px solid rgba(156, 114, 22, 0.45);
+      padding: 2px 2px 3px;
+      text-align: right;
+    }
+    .matrix-table th:first-child { text-align: left; }
+    .matrix-table td {
+      padding: 3px 2px;
+      border-bottom: 1px dotted rgba(120, 100, 50, 0.25);
+      vertical-align: middle;
+      text-align: right;
+    }
+    .matrix-table td:first-child {
+      text-align: left;
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: 10.5px;
+      color: #1c1914;
+    }
+    .m-mrp {
+      display: block;
+      font-size: 8px;
+      color: #7c715e;
+      text-decoration: line-through;
+      line-height: 1;
+    }
+    .m-fin {
+      display: block;
+      font-size: 10px;
+      font-weight: 900;
+      color: #0b3b23;
+      line-height: 1.15;
+    }
+
+    /* Tea Variant Pills */
+    .tea-variants {
+      font-size: 9.5px;
+      color: #1c1914;
+      padding: 3px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: space-between;
+      border-bottom: 1px dotted rgba(120, 100, 50, 0.25);
+    }
+
+    /* Bottom Photo Accent */
+    .bottom-dish-wrap {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 6px;
+    }
+    .bottom-dish-img {
+      width: 155px;
+      height: 112px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.3);
+    }
+
+    /* Footer */
+    .poster-footer {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px 2px;
+      color: var(--gold-light);
+      font-family: 'Cinzel', serif;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+    }
+    .footer-note {
+      font-family: 'Inter', sans-serif;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #fde68a;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+        gap: 0;
+      }
+      .toolbar { display: none !important; }
+      .spread {
+        display: block;
+      }
+      .poster {
+        width: 100%;
+        max-width: 750px;
+        margin: 0 auto 0;
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .poster:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Controls (Hidden in Print / PDF) -->
+  <div class="toolbar">
+    <span class="toolbar-title">Crunch Republic Noida Menu</span>
+    <span class="toolbar-badge">FLAT 20% OFF + FINAL PRICING</span>
+    <button class="btn btn-gold" onclick="window.print()">🖨️ Print / Save as PDF</button>
+    <button class="btn btn-dark" onclick="downloadPng('page1', 'crunch-republic-menu-page1-20off.png')">📸 Download Page 1 PNG</button>
+    <button class="btn btn-dark" onclick="downloadPng('page2', 'crunch-republic-menu-page2-20off.png')">📸 Download Page 2 PNG</button>
+  </div>
+
+  <div class="spread">
+
+    <!-- ========================================================= -->
+    <!-- PAGE 1: INDIAN CHINESE MENU                               -->
+    <!-- ========================================================= -->
+    <section class="poster" id="page1">
+      <svg class="corner tl" viewBox="0 0 60 60" fill="none"><path d="M4 56V14C4 8.5 8.5 4 14 4H56M12 44V18C12 14.7 14.7 12 18 12H44" stroke="#f6da75" stroke-width="2.5"/><circle cx="14" cy="14" r="3.5" fill="#f6da75"/></svg>
+      <svg class="corner tr" viewBox="0 0 60 60" fill="none"><path d="M4 56V14C4 8.5 8.5 4 14 4H56M12 44V18C12 14.7 14.7 12 18 12H44" stroke="#f6da75" stroke-width="2.5"/><circle cx="14" cy="14" r="3.5" fill="#f6da75"/></svg>
+      <svg class="corner bl" viewBox="0 0 60 60" fill="none"><path d="M4 56V14C4 8.5 8.5 4 14 4H56M12 44V18C12 14.7 14.7 12 18 12H44" stroke="#f6da75" stroke-width="2.5"/><circle cx="14" cy="14" r="3.5" fill="#f6da75"/></svg>
+      <svg class="corner br" viewBox="0 0 60 60" fill="none"><path d="M4 56V14C4 8.5 8.5 4 14 4H56M12 44V18C12 14.7 14.7 12 18 12H44" stroke="#f6da75" stroke-width="2.5"/><circle cx="14" cy="14" r="3.5" fill="#f6da75"/></svg>
+
+      <div class="poster-frame">
+        <header class="poster-header">
+          <!-- Warm Lanterns SVG -->
+          <div class="header-side-left">
+            <svg width="110" height="110" viewBox="0 0 110 110" fill="none">
+              <line x1="28" y1="0" x2="28" y2="26" stroke="#f6da75" stroke-width="2"/>
+              <rect x="16" y="26" width="24" height="36" rx="6" fill="rgba(251,191,36,0.28)" stroke="#f6da75" stroke-width="2"/>
+              <circle cx="28" cy="44" r="7" fill="#fbbf24" opacity="0.85"/>
+              <line x1="68" y1="0" x2="68" y2="38" stroke="#f6da75" stroke-width="2"/>
+              <rect x="58" y="38" width="20" height="30" rx="5" fill="rgba(251,191,36,0.25)" stroke="#f6da75" stroke-width="2"/>
+              <circle cx="68" cy="53" r="6" fill="#fbbf24" opacity="0.85"/>
+            </svg>
+          </div>
+
+          <div class="arch-card">
+            <div class="brand-cr"><span class="brand-crown">👑</span>CR</div>
+            <div class="brand-crunch">CRUNCH</div>
+            <div class="brand-republic">REPUBLIC</div>
+            <div class="brand-tagline">Good Food. Timeless Taste.</div>
+          </div>
+
+          <div class="header-side-right">
+            <img src="/assets/dishes/noodles_hakka_veg.webp" alt="Noodles Bowl" class="hero-dish-thumb" onerror="this.style.display='none'" />
+          </div>
+        </header>
+
+        <div class="promo-ribbon">
+          <span class="promo-pill">SPECIAL LAUNCH OFFER</span>
+          <span>FLAT 20% OFF ON ALL MENU ITEMS • FINAL DISCOUNTED PRICES SHOWN</span>
+        </div>
+
+        <div class="menu-title-banner">
+          <h1>INDIAN CHINESE MENU</h1>
+        </div>
+
+        <div class="menu-body">
+          <!-- LEFT COLUMN -->
+          <div class="col col-divider">
+
+            <!-- SOUPS -->
+            <div>
+              <div class="cat-header"><h2>SOUPS</h2></div>
+              <div class="item-row">
+                <span class="item-name">Chicken Soup <small>(Half/Full)</small></span>
+                <span class="price-wrap"><span class="mrp">₹86/186</span><span class="final-price">₹69/149</span><span class="off-tag">20% OFF</span></span>
+              </div>
+              <div class="item-row">
+                <span class="item-name">Mutton Kharodey Soup <small>(Half/Full)</small></span>
+                <span class="price-wrap"><span class="mrp">₹124/211</span><span class="final-price">₹99/169</span><span class="off-tag">20% OFF</span></span>
+              </div>
+            </div>
+
+            <!-- RICE -->
+            <div>
+              <div class="cat-header"><h2>RICE <span class="cat-sub">(Veg | Egg | Non-Veg)</span></h2></div>
+              <table class="matrix-table">
+                <thead>
+                  <tr><th>Item (Half/Full)</th><th>Veg</th><th>Egg</th><th>Non-Veg</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Schezwan Rice</td>
+                    <td><span class="m-mrp">₹86/161</span><span class="m-fin">₹69/129</span></td>
+                    <td><span class="m-mrp">₹111/186</span><span class="m-fin">₹89/149</span></td>
+                    <td><span class="m-mrp">₹149/224</span><span class="m-fin">₹119/179</span></td>
+                  </tr>
+                  <tr>
+                    <td>Street Style Fried Rice</td>
+                    <td><span class="m-mrp">₹74/124</span><span class="m-fin">₹59/99</span></td>
+                    <td><span class="m-mrp">₹99/161</span><span class="m-fin">₹79/129</span></td>
+                    <td><span class="m-mrp">₹111/186</span><span class="m-fin">₹89/149</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- NOODLES -->
+            <div>
+              <div class="cat-header"><h2>NOODLES <span class="cat-sub">(Veg | Egg | Non-Veg)</span></h2></div>
+              <table class="matrix-table">
+                <thead>
+                  <tr><th>Item (Half/Full)</th><th>Veg</th><th>Egg</th><th>Non-Veg</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Street Style Noodles</td>
+                    <td><span class="m-mrp">₹74/124</span><span class="m-fin">₹59/99</span></td>
+                    <td><span class="m-mrp">₹99/149</span><span class="m-fin">₹79/119</span></td>
+                    <td><span class="m-mrp">₹136/224</span><span class="m-fin">₹109/179</span></td>
+                  </tr>
+                  <tr>
+                    <td>Chilli Garlic Noodles</td>
+                    <td><span class="m-mrp">₹86/161</span><span class="m-fin">₹69/129</span></td>
+                    <td><span class="m-mrp">₹111/186</span><span class="m-fin">₹89/149</span></td>
+                    <td><span class="m-mrp">₹124/236</span><span class="m-fin">₹99/189</span></td>
+                  </tr>
+                  <tr>
+                    <td>Singapore Noodles</td>
+                    <td><span class="m-mrp">₹99/149</span><span class="m-fin">₹79/119</span></td>
+                    <td><span class="m-mrp">₹111/199</span><span class="m-fin">₹89/159</span></td>
+                    <td><span class="m-mrp">₹124/249</span><span class="m-fin">₹99/199</span></td>
+                  </tr>
+                  <tr>
+                    <td>Hakka Noodles</td>
+                    <td><span class="m-mrp">₹74/136</span><span class="m-fin">₹59/109</span></td>
+                    <td><span class="m-mrp">₹86/161</span><span class="m-fin">₹69/129</span></td>
+                    <td><span class="m-mrp">₹99/186</span><span class="m-fin">₹79/149</span></td>
+                  </tr>
+                  <tr>
+                    <td>Schezwan Noodles</td>
+                    <td><span class="m-mrp">₹86/136</span><span class="m-fin">₹69/109</span></td>
+                    <td><span class="m-mrp">₹99/186</span><span class="m-fin">₹79/149</span></td>
+                    <td><span class="m-mrp">₹111/224</span><span class="m-fin">₹89/179</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- SNACKS - VEG -->
+            <div>
+              <div class="cat-header"><h2>SNACKS - VEG</h2></div>
+              <div class="item-row"><span class="item-name">Chilli Paneer Dry/Gravy</span><span class="price-wrap"><span class="mrp">₹186/224</span><span class="final-price">₹149/179</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Manchurian Dry/Gravy</span><span class="price-wrap"><span class="mrp">₹211/249</span><span class="final-price">₹169/199</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chilli Mushroom</span><span class="price-wrap"><span class="mrp">₹274</span><span class="final-price">₹219</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Stuffed Mushroom</span><span class="price-wrap"><span class="mrp">₹349</span><span class="final-price">₹279</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chilli Garlic Soya Chaap</span><span class="price-wrap"><span class="mrp">₹186</span><span class="final-price">₹149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Crispy Corn</span><span class="price-wrap"><span class="mrp">₹136</span><span class="final-price">₹109</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <!-- ROLLS -->
+            <div>
+              <div class="cat-header"><h2>ROLLS</h2></div>
+              <div class="item-row"><span class="item-name">Veg Roll</span><span class="price-wrap"><span class="mrp">₹75</span><span class="final-price">₹60</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chap Roll</span><span class="price-wrap"><span class="mrp">₹138</span><span class="final-price">₹110</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Paneer Roll</span><span class="price-wrap"><span class="mrp">₹125</span><span class="final-price">₹100</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Egg Roll</span><span class="price-wrap"><span class="mrp">₹100</span><span class="final-price">₹80</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Egg Chicken Roll</span><span class="price-wrap"><span class="mrp">₹163</span><span class="final-price">₹130</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Roll</span><span class="price-wrap"><span class="mrp">₹138</span><span class="final-price">₹110</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Tikka Roll</span><span class="price-wrap"><span class="mrp">₹175</span><span class="final-price">₹140</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Kabab Roll</span><span class="price-wrap"><span class="mrp">₹175</span><span class="final-price">₹140</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Mutton Kabab Roll</span><span class="price-wrap"><span class="mrp">₹213</span><span class="final-price">₹170</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">All Chap / Paneer Tandoori Rolls</span><span class="price-wrap"><span class="mrp">₹174</span><span class="final-price">₹139</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+          </div>
+
+          <!-- RIGHT COLUMN -->
+          <div class="col">
+
+            <!-- TANDOOR -->
+            <div>
+              <div class="cat-header"><h2>TANDOOR</h2></div>
+              <div class="item-row"><span class="item-name">Malai Chaap</span><span class="price-wrap"><span class="mrp">₹99/174</span><span class="final-price">₹79/139</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Tandoori Chaap</span><span class="price-wrap"><span class="mrp">₹99/174</span><span class="final-price">₹79/139</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Paneer Tikka</span><span class="price-wrap"><span class="mrp">₹111/199</span><span class="final-price">₹89/159</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Afghani Chaap</span><span class="price-wrap"><span class="mrp">₹99/174</span><span class="final-price">₹79/139</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Achari Chaap</span><span class="price-wrap"><span class="mrp">₹99/174</span><span class="final-price">₹79/139</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Tandoori Mushroom</span><span class="price-wrap"><span class="mrp">₹311</span><span class="final-price">₹249</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <!-- KEBABS & FISH -->
+            <div>
+              <div class="cat-header"><h2>KEBABS &amp; FISH</h2></div>
+              <div class="item-row"><span class="item-name">Chicken Seekh Kebab</span><span class="price-wrap"><span class="mrp">₹249</span><span class="final-price">₹199</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Mutton Seekh</span><span class="price-wrap"><span class="mrp">₹499</span><span class="final-price">₹399</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Fish Fry 4pc</span><span class="price-wrap"><span class="mrp">₹188</span><span class="final-price">₹150</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <!-- SNACKS - NON-VEG -->
+            <div>
+              <div class="cat-header"><h2>SNACKS - NON-VEG</h2></div>
+              <div class="item-row"><span class="item-name">Hunan Chilli Chicken (Dry/Gravy)</span><span class="price-wrap"><span class="mrp">₹324/361</span><span class="final-price">₹259/289</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Manchurian (Dry/Gravy)</span><span class="price-wrap"><span class="mrp">₹311/349</span><span class="final-price">₹249/279</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Garlic Chicken (Dry/Gravy)</span><span class="price-wrap"><span class="mrp">₹261/286</span><span class="final-price">₹209/229</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Korean BBQ Chicken</span><span class="price-wrap"><span class="mrp">₹361</span><span class="final-price">₹289</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Fried Chicken Tenders</span><span class="price-wrap"><span class="mrp">₹249</span><span class="final-price">₹199</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Thai Chicken Popcorn</span><span class="price-wrap"><span class="mrp">₹186</span><span class="final-price">₹149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Lollipop (4pc)</span><span class="price-wrap"><span class="mrp">₹188</span><span class="final-price">₹150</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <div class="bottom-dish-wrap">
+              <img src="/assets/dishes/noodles_schezwan_chicken.webp" alt="Schezwan Noodles" class="bottom-dish-img" onerror="this.style.display='none'" />
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="poster-footer">
+          <span class="footer-note">MRP Strikethrough • 20% OFF Applied = Final Price</span>
+          <span>📍 NOIDA</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 2: CONTINENTAL & CAFE MENU                           -->
+    <!-- ========================================================= -->
+    <section class="poster" id="page2">
+      <svg class="corner tl" viewBox="0 0 60 60" fill="none"><path d="M4 56V14C4 8.5 8.5 4 14 4H56M12 44V18C12 14.7 14.7 12 18 12H44" stroke="#f6da75" stroke-width="2.5"/><circle cx="14" cy="14" r="3.5" fill="#f6da75"/></svg>
+      <svg class="corner tr" viewBox="0 0 60 60" fill="none"><path d="M4 56V14C4 8.5 8.5 4 14 4H56M12 44V18C12 14.7 14.7 12 18 12H44" stroke="#f6da75" stroke-width="2.5"/><circle cx="14" cy="14" r="3.5" fill="#f6da75"/></svg>
+      <svg class="corner bl" viewBox="0 0 60 60" fill="none"><path d="M4 56V14C4 8.5 8.5 4 14 4H56M12 44V18C12 14.7 14.7 12 18 12H44" stroke="#f6da75" stroke-width="2.5"/><circle cx="14" cy="14" r="3.5" fill="#f6da75"/></svg>
+      <svg class="corner br" viewBox="0 0 60 60" fill="none"><path d="M4 56V14C4 8.5 8.5 4 14 4H56M12 44V18C12 14.7 14.7 12 18 12H44" stroke="#f6da75" stroke-width="2.5"/><circle cx="14" cy="14" r="3.5" fill="#f6da75"/></svg>
+
+      <div class="poster-frame">
+        <header class="poster-header">
+          <div class="header-side-left">
+            <img src="/assets/dishes/cappuccino_special.webp" alt="Latte Art Coffee" class="hero-dish-thumb" onerror="this.style.display='none'" />
+          </div>
+
+          <div class="arch-card">
+            <div class="brand-cr"><span class="brand-crown">👑</span>CR</div>
+            <div class="brand-crunch">CRUNCH</div>
+            <div class="brand-republic">REPUBLIC</div>
+            <div class="brand-tagline">Good Food. Timeless Taste.</div>
+          </div>
+
+          <div class="header-side-right">
+            <img src="/assets/dishes/burger_veg.webp" alt="Signature Burger" class="hero-dish-thumb" onerror="this.style.display='none'" />
+          </div>
+        </header>
+
+        <div class="promo-ribbon">
+          <span class="promo-pill">SPECIAL LAUNCH OFFER</span>
+          <span>FLAT 20% OFF ON ALL MENU ITEMS • FINAL DISCOUNTED PRICES SHOWN</span>
+        </div>
+
+        <div class="menu-title-banner">
+          <h1>CONTINENTAL &amp; CAFE MENU</h1>
+        </div>
+
+        <div class="menu-body">
+          <!-- LEFT COLUMN -->
+          <div class="col col-divider">
+
+            <!-- BURGERS -->
+            <div>
+              <div class="cat-header"><h2>BURGERS</h2></div>
+              <div class="item-row"><span class="item-name">Veg Burger Coleslaw</span><span class="price-wrap"><span class="mrp">₹149</span><span class="final-price">₹119</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Veg Burger Grilled</span><span class="price-wrap"><span class="mrp">₹99</span><span class="final-price">₹79</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Paneer Burger Coleslaw</span><span class="price-wrap"><span class="mrp">₹186</span><span class="final-price">₹149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Paneer Burger Grilled</span><span class="price-wrap"><span class="mrp">₹111</span><span class="final-price">₹89</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Burger Coleslaw</span><span class="price-wrap"><span class="mrp">₹186</span><span class="final-price">₹149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Burger Grilled</span><span class="price-wrap"><span class="mrp">₹124</span><span class="final-price">₹99</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <!-- WRAPS -->
+            <div>
+              <div class="cat-header"><h2>WRAPS</h2></div>
+              <div class="item-row"><span class="item-name">Veg Wrap Special</span><span class="price-wrap"><span class="mrp">₹149</span><span class="final-price">₹119</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Veggie Wrap</span><span class="price-wrap"><span class="mrp">₹99</span><span class="final-price">₹79</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Paneer Wrap Special</span><span class="price-wrap"><span class="mrp">₹186</span><span class="final-price">₹149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Paneer Delight Wrap</span><span class="price-wrap"><span class="mrp">₹124</span><span class="final-price">₹99</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Wrap Special</span><span class="price-wrap"><span class="mrp">₹199</span><span class="final-price">₹159</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Wrap Delight</span><span class="price-wrap"><span class="mrp">₹124</span><span class="final-price">₹99</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <!-- SANDWICHES -->
+            <div>
+              <div class="cat-header"><h2>SANDWICHES</h2></div>
+              <div class="item-row"><span class="item-name">Veg Jumbo Sandwich</span><span class="price-wrap"><span class="mrp">₹186</span><span class="final-price">₹149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Veg Sandwich Grilled</span><span class="price-wrap"><span class="mrp">₹161</span><span class="final-price">₹129</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Paneer Bahubali Sandwich</span><span class="price-wrap"><span class="mrp">₹174</span><span class="final-price">₹139</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Paneer Grilled Sandwich</span><span class="price-wrap"><span class="mrp">₹174</span><span class="final-price">₹139</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Pepperoni Sandwich</span><span class="price-wrap"><span class="mrp">₹186</span><span class="final-price">₹149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chicken Salami Sandwich</span><span class="price-wrap"><span class="mrp">₹199</span><span class="final-price">₹159</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Veg Stuffed Kulcha</span><span class="price-wrap"><span class="mrp">₹61</span><span class="final-price">₹49</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Paneer Stuffed Kulcha</span><span class="price-wrap"><span class="mrp">₹74</span><span class="final-price">₹59</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <!-- PASTA -->
+            <div>
+              <div class="cat-header"><h2>PASTA <span class="cat-sub">(Veg / Non-Veg)</span></h2></div>
+              <div class="item-row"><span class="item-name">Red Sauce Pasta</span><span class="price-wrap"><span class="mrp">₹161/186</span><span class="final-price">₹129/149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Alfredo Pasta</span><span class="price-wrap"><span class="mrp">₹174/224</span><span class="final-price">₹139/179</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Makhani Sauce Pasta</span><span class="price-wrap"><span class="mrp">₹161/186</span><span class="final-price">₹129/149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Desi Macaroni</span><span class="price-wrap"><span class="mrp">₹74</span><span class="final-price">₹59</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <!-- MAGGIE -->
+            <div>
+              <div class="cat-header"><h2>MAGGIE</h2></div>
+              <div class="item-row"><span class="item-name">Veg Maggie</span><span class="price-wrap"><span class="mrp">₹81</span><span class="final-price">₹65</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Veg Maggie Butter</span><span class="price-wrap"><span class="mrp">₹94</span><span class="final-price">₹75</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Plain Maggie</span><span class="price-wrap"><span class="mrp">₹56</span><span class="final-price">₹45</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Plain Maggie Butter</span><span class="price-wrap"><span class="mrp">₹69</span><span class="final-price">₹55</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Cheesy Maggie</span><span class="price-wrap"><span class="mrp">₹111</span><span class="final-price">₹89</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Korean Maggie</span><span class="price-wrap"><span class="mrp">₹124</span><span class="final-price">₹99</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Egg Maggie</span><span class="price-wrap"><span class="mrp">₹124</span><span class="final-price">₹99</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Makhani Maggie</span><span class="price-wrap"><span class="mrp">₹124</span><span class="final-price">₹99</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+          </div>
+
+          <!-- RIGHT COLUMN -->
+          <div class="col">
+
+            <!-- FRIES -->
+            <div>
+              <div class="cat-header"><h2>FRIES</h2></div>
+              <div class="item-row"><span class="item-name">Classic Salted</span><span class="price-wrap"><span class="mrp">₹74</span><span class="final-price">₹59</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Peri Peri Fries</span><span class="price-wrap"><span class="mrp">₹99</span><span class="final-price">₹79</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Cheesy Fries</span><span class="price-wrap"><span class="mrp">₹161</span><span class="final-price">₹129</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Veg Stir Fry</span><span class="price-wrap"><span class="mrp">₹161</span><span class="final-price">₹129</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Chilli Potato</span><span class="price-wrap"><span class="mrp">₹186</span><span class="final-price">₹149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Honey Chilli Potato</span><span class="price-wrap"><span class="mrp">₹186</span><span class="final-price">₹149</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Animal Style Fries</span><span class="price-wrap"><span class="mrp">₹211</span><span class="final-price">₹169</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Butter Chicken Fries</span><span class="price-wrap"><span class="mrp">₹224</span><span class="final-price">₹179</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <!-- TEA & COLD COFFEE -->
+            <div>
+              <div class="cat-header"><h2>TEA &amp; COLD COFFEE</h2></div>
+              <div class="item-row"><span class="item-name">Cold Coffee <small>(Reg/Large)</small></span><span class="price-wrap"><span class="mrp">₹61/124</span><span class="final-price">₹49/99</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Hazelnut Cold Coffee Ice-Cream</span><span class="price-wrap"><span class="mrp">₹174</span><span class="final-price">₹139</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Hazelnut Cold Coffee</span><span class="price-wrap"><span class="mrp">₹161</span><span class="final-price">₹129</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Hot Coffee <small>(Reg/Large)</small></span><span class="price-wrap"><span class="mrp">₹25/50</span><span class="final-price">₹20/40</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="item-row"><span class="item-name">Special Cappuccino</span><span class="price-wrap"><span class="mrp">₹75</span><span class="final-price">₹60</span><span class="off-tag">20% OFF</span></span></div>
+              <div class="tea-variants">
+                <span class="item-name" style="flex:none;">Tea:</span>
+                <span>Glass <span class="mrp">₹25</span> <strong class="final-price">₹20</strong></span>
+                <span>Paper Cup <span class="mrp">₹19</span> <strong class="final-price">₹15</strong></span>
+                <span>Kulhad <span class="mrp">₹25</span> <strong class="final-price">₹20</strong></span>
+              </div>
+              <div class="item-row"><span class="item-name">Make Your Own Tea</span><span class="price-wrap"><span class="mrp">₹44</span><span class="final-price">₹35</span><span class="off-tag">20% OFF</span></span></div>
+            </div>
+
+            <div class="bottom-dish-wrap" style="gap:10px;">
+              <img src="/assets/dishes/fries_animal.webp" alt="Animal Style Fries" class="bottom-dish-img" onerror="this.style.display='none'" />
+              <img src="/assets/dishes/mocktail_cold_coffee.webp" alt="Cold Coffee" class="bottom-dish-img" onerror="this.style.display='none'" />
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="poster-footer">
+          <span class="footer-note">MRP Strikethrough • 20% OFF Applied = Final Price</span>
+          <span>📍 NOIDA</span>
+        </footer>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Optional PNG Export powered by html2canvas -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    async function downloadPng(elementId, filename) {
+      if (typeof html2canvas === 'undefined') {
+        alert('PNG exporter is loading — please try Print / Save as PDF or retry in 2 seconds.');
+        return;
+      }
+      const el = document.getElementById(elementId);
+      const canvas = await html2canvas(el, {
+        scale: 2.5,
+        useCORS: true,
+        backgroundColor: '#062818',
+      });
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png', 1.0);
+      link.click();
+    }
+  </script>
+</body>
+</html>

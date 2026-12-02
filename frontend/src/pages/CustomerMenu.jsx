@@ -92,17 +92,17 @@ const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp }) => {
           {dish.name}
         </h3>
 
-        <div className="flex items-baseline gap-1.5 mt-0.5">
+        <div className="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
           <span className="text-xs font-black text-brand-600">
             ₹{dish.price?.toFixed(0)}
           </span>
-          {dish.isCombo && dish.originalPrice > dish.price && (
+          {dish.originalPrice > dish.price && (
             <>
               <span className="text-[10px] text-slate-400 line-through font-semibold">
                 ₹{dish.originalPrice.toFixed(0)}
               </span>
-              <span className="text-[9px] font-extrabold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">
-                Save ₹{(dish.originalPrice - dish.price).toFixed(0)}
+              <span className="text-[8.5px] font-black uppercase tracking-tight text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                {Math.round(((dish.originalPrice - dish.price) / dish.originalPrice) * 100)}% OFF
               </span>
             </>
           )}
