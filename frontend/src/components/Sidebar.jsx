@@ -10,6 +10,7 @@ import {
   Ticket,
   QrCode, 
   Store, 
+  ShoppingBag,
   LogOut 
 } from 'lucide-react';
 
@@ -19,7 +20,8 @@ const Sidebar = () => {
 
   const menuItems = [
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'Orders & POS', path: '/orders', icon: ClipboardList },
+    { name: 'Counter POS', path: '/pos', icon: ShoppingBag },
+    { name: 'Orders & KDS', path: '/orders', icon: ClipboardList },
     { name: 'Categories', path: '/categories', icon: Tag },
     { name: 'Menu Items', path: '/dishes', icon: Utensils },
     { name: 'Offers & Promos', path: '/offers', icon: Ticket },

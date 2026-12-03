@@ -187,7 +187,9 @@ const createOrder = async (req, res) => {
       }
     }
 
-    const grandTotal = Math.max(0, subtotal - discount);
+    const taxableAmount = Math.max(0, subtotal - discount);
+    const taxAmount = Number((taxableAmount * 0.05).toFixed(2));
+    const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
 
     const assignedTable = orderType === 'company_delivery' 
       ? (companyName + (deskNumber ? ` [Desk: ${deskNumber}]` : ''))
@@ -569,8 +571,9 @@ const getOrderInvoice = async (req, res) => {
     }
 
     const restaurant = await Restaurant.findOne({ owner: order.restaurant });
-    const taxAmount = Number((order.subtotal * 0.05).toFixed(2));
-    const grandTotal = Number((order.subtotal + taxAmount).toFixed(2));
+    const taxableAmount = Math.max(0, (order.subtotal || 0) - (order.discount || 0));
+    const taxAmount = Number((taxableAmount * 0.05).toFixed(2));
+    const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
 
     // Generate UPI string and QR code:
     // Format: upi://pay?pa=<upiId>&pn=<name>&am=<amount>&tn=<note>&cu=INR
@@ -598,6 +601,7 @@ const getOrderInvoice = async (req, res) => {
         },
         billing: {
           subtotal: order.subtotal,
+          discount: order.discount || 0,
           cgst: Number((taxAmount / 2).toFixed(2)),
           sgst: Number((taxAmount / 2).toFixed(2)),
           taxAmount,
@@ -748,8 +752,10 @@ const getTableInvoice = async (req, res) => {
 
     const consolidatedItems = Object.values(itemMap);
     const subtotal = consolidatedItems.reduce((sum, i) => sum + i.total, 0);
-    const taxAmount = Number((subtotal * 0.05).toFixed(2));
-    const grandTotal = Number((subtotal + taxAmount).toFixed(2));
+    const totalDiscount = orders.reduce((sum, o) => sum + (o.discount || 0), 0);
+    const taxableAmount = Math.max(0, subtotal - totalDiscount);
+    const taxAmount = Number((taxableAmount * 0.05).toFixed(2));
+    const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
 
     const allPaid = orders.every((o) => o.paymentStatus === 'paid');
     const paymentMethod = orders[0]?.paymentMethod || 'cash';
@@ -785,6 +791,7 @@ const getTableInvoice = async (req, res) => {
         },
         items: consolidatedItems,
         subtotal,
+        discount: totalDiscount,
         cgst: Number((taxAmount / 2).toFixed(2)),
         sgst: Number((taxAmount / 2).toFixed(2)),
         taxAmount,
@@ -801,8 +808,109 @@ const getTableInvoice = async (req, res) => {
   }
 };
 
+// Helper to generate sequential daily token numbers (e.g., C-01, C-02)
+const generateDailyToken = async (ownerId, prefix = 'C') => {
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const count = await Order.countDocuments({
+    restaurant: ownerId,
+    createdAt: { $gte: startOfDay },
+  });
+  return `${prefix}-${String(count + 1).padStart(2, '0')}`;
+};
+
+// @desc    Fast POS Counter Order Punch (Private for cashier/manager)
+// @route   POST /api/orders/pos
+// @access  Private
+const createPosOrder = async (req, res) => {
+  try {
+    const ownerId = req.user._id;
+    const {
+      tableNumber = 'Counter Desk',
+      orderType = 'counter',
+      customerName = 'Walk-in Guest',
+      customerMobile = '',
+      items,
+      discount = 0,
+      paymentMethod = 'cash',
+      paymentStatus = 'paid',
+      specialInstructions = '',
+    } = req.body;
+
+    if (!items || items.length === 0) {
+      return res.status(400).json({ success: false, message: 'Please add at least one dish to the order' });
+    }
+
+    let subtotal = 0;
+    const orderItems = [];
+
+    for (const item of items) {
+      const dish = await Dish.findById(item.dish);
+      if (!dish) {
+        return res.status(400).json({ success: false, message: `Dish ID ${item.dish} not found` });
+      }
+
+      const itemPrice = dish.price;
+      const quantity = Number(item.quantity) || 1;
+      subtotal += itemPrice * quantity;
+
+      orderItems.push({
+        dish: dish._id,
+        name: dish.name,
+        price: itemPrice,
+        quantity,
+        isCombo: Boolean(dish.isCombo),
+        comboBreakdown: dish.isCombo && dish.comboItems?.length
+          ? dish.comboItems.map((ci) => `${ci.quantity}x ${ci.name}`).join(', ')
+          : '',
+      });
+    }
+
+    const discountAmount = Number(discount) || 0;
+    const taxableAmount = Math.max(0, subtotal - discountAmount);
+    const taxAmount = Number((taxableAmount * 0.05).toFixed(2));
+    const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
+    const tokenNumber = await generateDailyToken(ownerId, orderType === 'counter' ? 'C' : 'T');
+
+    const order = await Order.create({
+      restaurant: ownerId,
+      tableNumber: tableNumber || (orderType === 'takeaway' ? 'Takeaway Counter' : 'Counter Desk'),
+      orderType,
+      tokenNumber,
+      source: 'pos_counter',
+      customerName: customerName.trim() || 'Walk-in Guest',
+      customerMobile: customerMobile.trim() || '',
+      specialInstructions: specialInstructions || '',
+      items: orderItems,
+      subtotal,
+      discount: discountAmount,
+      grandTotal,
+      status: 'accepted',
+      paymentMethod,
+      paymentStatus: paymentStatus || 'paid',
+      transactionId: paymentMethod !== 'cash' ? `POS-${Date.now()}` : '',
+      paidAt: paymentStatus === 'paid' ? new Date() : null,
+    });
+
+    const populatedOrder = await Order.findById(order._id).populate('items.dish');
+
+    const io = req.app.get('socketio');
+    if (io) {
+      const ownerRoom = ownerId.toString();
+      io.to(ownerRoom).emit('new_order', populatedOrder);
+      console.log(`POS new_order emitted to owner room ${ownerRoom}`);
+    }
+
+    res.status(201).json({ success: true, data: populatedOrder });
+  } catch (error) {
+    console.error('POS order error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   createOrder,
+  createPosOrder,
   getOrders,
   updateOrderStatus,
   getTableOrders,

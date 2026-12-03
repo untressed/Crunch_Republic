@@ -612,7 +612,7 @@ const CustomerMenu = () => {
     setCouponSuccess('');
 
     try {
-      const channel = isCompanyDelivery ? 'company_delivery' : 'dine_in';
+      const channel = isCompanyDelivery ? 'company_delivery' : (selectedChannel || 'dine_in');
       const res = await fetch('/api/offers/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -962,6 +962,7 @@ const CustomerMenu = () => {
             customerMobile: json.data.order.customerMobile,
             items: json.data.order.items,
             subtotal: json.data.billing.subtotal,
+            discount: json.data.billing.discount || 0,
             cgst: json.data.billing.cgst,
             sgst: json.data.billing.sgst,
             taxAmount: json.data.billing.taxAmount,

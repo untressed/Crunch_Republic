@@ -34,6 +34,7 @@ const InvoiceModal = ({
     customerMobile = '',
     items = [],
     subtotal = 0,
+    discount = 0,
     cgst = 0,
     sgst = 0,
     taxAmount = 0,
@@ -316,6 +317,11 @@ const InvoiceModal = ({
               <span>Items Subtotal:</span>
               <span style="font-weight: 700; color: #0f172a;">₹${subtotal.toFixed(2)}</span>
             </div>
+            ${discount > 0 ? `
+            <div class="calc-line" style="color: #059669; font-weight: 700;">
+              <span>Discount Applied:</span>
+              <span>-₹${discount.toFixed(2)}</span>
+            </div>` : ''}
             <div class="calc-line">
               <span>CGST (2.5%):</span>
               <span>₹${(cgst || taxAmount / 2).toFixed(2)}</span>
@@ -516,6 +522,12 @@ const InvoiceModal = ({
                 <span>Items Subtotal:</span>
                 <span className="font-bold">₹{subtotal.toFixed(2)}</span>
               </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-emerald-600 font-bold text-[11px]">
+                  <span>Discount Applied:</span>
+                  <span>-₹{discount.toFixed(2)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-slate-500 text-[11px]">
                 <span>CGST (2.5%):</span>
                 <span>₹{(cgst || taxAmount / 2).toFixed(2)}</span>

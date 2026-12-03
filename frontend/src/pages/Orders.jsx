@@ -241,6 +241,7 @@ const Orders = () => {
           customerMobile: json.data.order.customerMobile,
           items: json.data.order.items,
           subtotal: json.data.billing.subtotal,
+          discount: json.data.billing.discount || 0,
           cgst: json.data.billing.cgst,
           sgst: json.data.billing.sgst,
           taxAmount: json.data.billing.taxAmount,
@@ -321,11 +322,13 @@ const Orders = () => {
 
   const renderOrderCard = (order) => {
     const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
-    const grandTotal = Number(((order.subtotal || 0) * 1.05).toFixed(2));
+    const taxable = Math.max(0, (order.subtotal || 0) - (order.discount || 0));
+    const grandTotal = Number((taxable * 1.05).toFixed(2));
     const isPaid = order.paymentStatus === 'paid';
     const isCorporate = order.orderType === 'company_delivery';
     const isDirectDelivery = order.orderType === 'delivery';
     const isTakeaway = order.orderType === 'takeaway';
+    const isCounter = order.orderType === 'counter' || order.source === 'pos_counter';
     const supportsShadowfax = isDirectDelivery || isCorporate;
     const hasShadowfax = !!order.shadowfax?.sfxOrderId;
     const sfxStatus = order.shadowfax?.status || 'unassigned';
@@ -360,6 +363,10 @@ const Orders = () => {
               ) : isTakeaway ? (
                 <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9px] font-black uppercase flex items-center gap-0.5 shrink-0">
                   Takeaway
+                </span>
+              ) : isCounter ? (
+                <span className="px-1.5 py-0.5 rounded-md bg-purple-50 border border-purple-200 text-purple-800 text-[9px] font-black uppercase flex items-center gap-0.5 shrink-0">
+                  Counter POS {order.tokenNumber ? `• ${order.tokenNumber}` : ''}
                 </span>
               ) : (
                 <span className="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-black uppercase flex items-center gap-0.5 shrink-0">
@@ -877,7 +884,8 @@ const Orders = () => {
                   ) : (
                     filteredOrders.map((order) => {
                       const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
-                      const grandTotal = ((order.subtotal || 0) * 1.05).toFixed(2);
+                      const taxable = Math.max(0, (order.subtotal || 0) - (order.discount || 0));
+                      const grandTotal = (taxable * 1.05).toFixed(2);
                       const isPaid = order.paymentStatus === 'paid';
 
                       return (
@@ -983,6 +991,11 @@ const Orders = () => {
                       <>
                         <Clock className="w-3.5 h-3.5 text-emerald-600" />
                         <span>Takeaway</span>
+                      </>
+                    ) : selectedOrder.orderType === 'counter' ? (
+                      <>
+                        <CreditCard className="w-3.5 h-3.5 text-purple-600" />
+                        <span>Counter POS {selectedOrder.tokenNumber ? `(${selectedOrder.tokenNumber})` : ''}</span>
                       </>
                     ) : (
                       <>
@@ -1170,16 +1183,23 @@ const Orders = () => {
                     <td></td>
                     <td className="py-2 text-right pr-4">₹{selectedOrder.subtotal?.toFixed(2)}</td>
                   </tr>
+                  {(selectedOrder.discount || 0) > 0 && (
+                    <tr className="bg-emerald-50/60 font-bold text-emerald-700">
+                      <td className="py-1.5 pl-4">Discount</td>
+                      <td></td>
+                      <td className="py-1.5 text-right pr-4">-₹{Number(selectedOrder.discount).toFixed(2)}</td>
+                    </tr>
+                  )}
                   <tr className="bg-slate-50/80 font-bold">
                     <td className="py-1.5 pl-4 text-slate-500">GST (5%)</td>
                     <td></td>
-                    <td className="py-1.5 text-right pr-4">₹{(selectedOrder.subtotal * 0.05).toFixed(2)}</td>
+                    <td className="py-1.5 text-right pr-4">₹{(Math.max(0, (selectedOrder.subtotal || 0) - (selectedOrder.discount || 0)) * 0.05).toFixed(2)}</td>
                   </tr>
                   <tr className="bg-slate-100 font-black text-sm">
                     <td className="py-2.5 pl-4 uppercase text-slate-800">Grand Total</td>
                     <td></td>
                     <td className="py-2.5 text-right pr-4 text-brand-600">
-                      ₹{((selectedOrder.subtotal || 0) * 1.05).toFixed(2)}
+                      ₹{(Math.max(0, (selectedOrder.subtotal || 0) - (selectedOrder.discount || 0)) * 1.05).toFixed(2)}
                     </td>
                   </tr>
                 </tbody>

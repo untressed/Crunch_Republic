@@ -18,6 +18,7 @@ const Categories = lazy(() => import('./pages/Categories'));
 const Dishes = lazy(() => import('./pages/Dishes'));
 const Offers = lazy(() => import('./pages/Offers'));
 const Orders = lazy(() => import('./pages/Orders'));
+const PosTerminal = lazy(() => import('./pages/PosTerminal'));
 
 const PageLoader = () => (
   <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center gap-2 p-6 text-slate-100">
@@ -185,7 +186,7 @@ const App = () => {
                   path="/pos"
                   element={
                     <ProtectedRoute>
-                      <Orders />
+                      <PosTerminal />
                     </ProtectedRoute>
                   }
                 />
@@ -297,7 +298,7 @@ const App = () => {
                     <AdminRedirectHandler
                       component={() => (
                         <ProtectedRoute>
-                          <Orders />
+                          <PosTerminal />
                         </ProtectedRoute>
                       )}
                     />

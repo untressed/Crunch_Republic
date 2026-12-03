@@ -42,8 +42,17 @@ const OrderSchema = new mongoose.Schema(
     },
     orderType: {
       type: String,
-      enum: ['dine_in', 'company_delivery', 'takeaway', 'delivery'],
+      enum: ['dine_in', 'company_delivery', 'takeaway', 'delivery', 'counter'],
       default: 'dine_in',
+    },
+    tokenNumber: {
+      type: String,
+      default: '',
+    },
+    source: {
+      type: String,
+      enum: ['qr_menu', 'pos_counter'],
+      default: 'qr_menu',
     },
     companyName: {
       type: String,
@@ -93,7 +102,7 @@ const OrderSchema = new mongoose.Schema(
     },
     customerMobile: {
       type: String,
-      required: [true, 'Please add a customer mobile number'],
+      default: '',
     },
     specialInstructions: {
       type: String,
