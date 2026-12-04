@@ -64,7 +64,7 @@ const checkServiceability = async ({ pincode, restaurant }) => {
   }
 
   try {
-    const targetPincode = pincode || restaurant?.shadowfaxStoreLocation?.pincode || '201301';
+    const targetPincode = pincode || restaurant?.shadowfaxStoreLocation?.pincode || '201309';
     const response = await fetch(
       `${baseUrl}/api/v1/clients/serviceability/?service=flash&pincodes=${encodeURIComponent(targetPincode)}`,
       {
@@ -115,12 +115,12 @@ const createDeliveryOrder = async (order, restaurant) => {
   const storeDetails = {
     name: restaurant.name || 'Crunch Republic',
     contact: cleanPhone(pickup.contactNumber || restaurant.contactNumber),
-    address_line_1: pickup.address || restaurant.address || 'Main Cafe Street, Noida',
+    address_line_1: pickup.address || restaurant.address || 'Shop No. 10, Vending zone 26 candor techspace facility, Gate No 3 Noida Sector 62A, Noida',
     city: pickup.city || 'Noida',
     state: pickup.state || 'Uttar Pradesh',
-    pincode: String(pickup.pincode || '201301'),
-    latitude: pickup.latitude || 28.5355,
-    longitude: pickup.longitude || 77.3910,
+    pincode: String(pickup.pincode || '201309'),
+    latitude: pickup.latitude || 28.621145,
+    longitude: pickup.longitude || 77.364349,
     unique_code: storeCode,
   };
 
@@ -146,7 +146,7 @@ const createDeliveryOrder = async (order, restaurant) => {
       address_line_2: order.deliveryDetails?.landmark || order.deskNumber || '',
       city: order.deliveryDetails?.city || pickup.city || 'Noida',
       state: pickup.state || 'Uttar Pradesh',
-      pincode: String(order.deliveryDetails?.pincode || pickup.pincode || '201301'),
+      pincode: String(order.deliveryDetails?.pincode || pickup.pincode || '201309'),
       ...(order.deliveryDetails?.latitude ? { latitude: order.deliveryDetails.latitude } : {}),
       ...(order.deliveryDetails?.longitude ? { longitude: order.deliveryDetails.longitude } : {}),
     },
