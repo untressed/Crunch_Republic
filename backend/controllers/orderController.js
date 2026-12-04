@@ -105,7 +105,8 @@ const createOrder = async (req, res) => {
         return res.status(400).json({ success: false, message: `Dish ${dish.name} is currently unavailable` });
       }
 
-      const itemPrice = dish.price;
+      const isOnlineDelivery = orderType === 'delivery';
+      const itemPrice = isOnlineDelivery ? dish.price : (dish.offlinePrice > 0 ? dish.offlinePrice : dish.price);
       const quantity = Number(item.quantity);
       subtotal += itemPrice * quantity;
 
@@ -850,7 +851,7 @@ const createPosOrder = async (req, res) => {
         return res.status(400).json({ success: false, message: `Dish ID ${item.dish} not found` });
       }
 
-      const itemPrice = dish.price;
+      const itemPrice = dish.offlinePrice > 0 ? dish.offlinePrice : dish.price;
       const quantity = Number(item.quantity) || 1;
       subtotal += itemPrice * quantity;
 

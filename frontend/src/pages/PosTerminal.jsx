@@ -106,9 +106,12 @@ const PosTerminal = () => {
     });
   }, [dishes, selectedCategory, searchQuery, vegFilter]);
 
-  // Cart operations
+  // Cart operations (Always uses Offline / Counter POS board pricing)
+  const getOfflinePrice = (dish) => (dish?.offlinePrice > 0 ? dish.offlinePrice : dish?.price || 0);
+
   const addToCart = (dish) => {
     if (!dish.isAvailable) return;
+    const posPrice = getOfflinePrice(dish);
 
     setCart((prev) => {
       const existing = prev.find((item) => item.dish._id === dish._id);
@@ -119,7 +122,7 @@ const PosTerminal = () => {
             : item
         );
       }
-      return [...prev, { dish, quantity: 1, price: dish.price, name: dish.name }];
+      return [...prev, { dish, quantity: 1, price: posPrice, name: dish.name }];
     });
   };
 
@@ -495,21 +498,9 @@ const PosTerminal = () => {
                       </div>
 
                       <div className="mt-2.5 flex items-center justify-between pt-2 border-t border-slate-100 gap-1">
-                        <div className="flex items-baseline gap-1 flex-wrap min-w-0">
-                          <span className="text-xs font-black text-brand-600 font-mono">
-                            ₹{dish.price}
-                          </span>
-                          {dish.originalPrice > dish.price && (
-                            <>
-                              <span className="text-[10px] text-slate-400 line-through font-mono">
-                                ₹{dish.originalPrice}
-                              </span>
-                              <span className="text-[8px] font-black uppercase text-emerald-700 bg-emerald-50 px-1 rounded border border-emerald-200">
-                                {Math.round(((dish.originalPrice - dish.price) / dish.originalPrice) * 100)}% OFF
-                              </span>
-                            </>
-                          )}
-                        </div>
+                        <span className="text-xs font-black text-slate-900 font-mono">
+                          ₹{getOfflinePrice(dish)}
+                        </span>
 
                         <button
                           type="button"

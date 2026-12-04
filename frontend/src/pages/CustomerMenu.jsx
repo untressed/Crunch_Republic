@@ -65,8 +65,15 @@ const categoryEmojiMap = {
 };
 
 // High-Performance Memoized Dish Card to eliminate DOM reconciliation overhead
-const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp }) => {
+const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp, isOnlineDelivery = false }) => {
   const dishImg = getDishImage(dish);
+  const displayPrice = isOnlineDelivery
+    ? dish.price
+    : (dish.offlinePrice > 0 ? dish.offlinePrice : dish.price);
+  const showDiscount = isOnlineDelivery
+    ? dish.originalPrice > displayPrice
+    : (dish.isCombo && dish.originalPrice > displayPrice);
+
   return (
     <div className="dish-card bg-white border border-slate-200/80 rounded-2xl p-3 shadow-xs hover:border-slate-300 transition-all flex justify-between gap-3 items-center">
       {/* Left Column: Details */}
@@ -94,15 +101,15 @@ const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp }) => {
 
         <div className="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
           <span className="text-xs font-black text-brand-600">
-            ₹{dish.price?.toFixed(0)}
+            ₹{displayPrice?.toFixed(0)}
           </span>
-          {dish.originalPrice > dish.price && (
+          {showDiscount && (
             <>
               <span className="text-[10px] text-slate-400 line-through font-semibold">
                 ₹{dish.originalPrice.toFixed(0)}
               </span>
               <span className="text-[8.5px] font-black uppercase tracking-tight text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                {Math.round(((dish.originalPrice - dish.price) / dish.originalPrice) * 100)}% OFF
+                {Math.round(((dish.originalPrice - displayPrice) / dish.originalPrice) * 100)}% OFF
               </span>
             </>
           )}
@@ -187,7 +194,7 @@ const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp }) => {
 });
 
 // Lazy-rendered category section to prevent synchronous mounting of 1,500+ DOM nodes on mobile
-const LazyCategory = ({ category, dishes, catIdx, cartMap, onAdd, onRemove, isFiltered }) => {
+const LazyCategory = ({ category, dishes, catIdx, cartMap, onAdd, onRemove, isFiltered, isOnlineDelivery }) => {
   const [isVisible, setIsVisible] = useState(catIdx < 2 || isFiltered);
   const sectionRef = useRef(null);
 
@@ -236,6 +243,7 @@ const LazyCategory = ({ category, dishes, catIdx, cartMap, onAdd, onRemove, isFi
               onAdd={onAdd}
               onRemove={onRemove}
               isLcp={catIdx === 0 && dishIdx < 2}
+              isOnlineDelivery={isOnlineDelivery}
             />
           ))
         ) : (
@@ -667,6 +675,7 @@ const CustomerMenu = () => {
           dishId: dish._id,
           name: dish.name,
           price: dish.price,
+          offlinePrice: dish.offlinePrice > 0 ? dish.offlinePrice : dish.price,
           isVeg: dish.isVeg,
           image: dish.image,
           quantity: 1,
@@ -698,8 +707,11 @@ const CustomerMenu = () => {
 
   const getItemQuantityInCart = (dishId) => cartMap.get(dishId) || 0;
 
+  const isOnlineDelivery = selectedChannel === 'delivery';
+  const getCartItemPrice = (item) => (isOnlineDelivery ? item.price : (item.offlinePrice > 0 ? item.offlinePrice : item.price));
+
   const cartTotalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const cartSubtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const cartSubtotal = cart.reduce((sum, item) => sum + getCartItemPrice(item) * item.quantity, 0);
   const couponDiscount = appliedCoupon ? Number(appliedCoupon.discount || 0) : 0;
   const taxableAmount = Math.max(0, cartSubtotal - couponDiscount);
   const cartTax = Number((taxableAmount * 0.05).toFixed(2));
@@ -1416,6 +1428,7 @@ const CustomerMenu = () => {
                   onAdd={addToCart}
                   onRemove={removeFromCart}
                   isFiltered={selectedCategory !== 'all' || !!searchQuery.trim()}
+                  isOnlineDelivery={isOnlineDelivery}
                 />
               ))
             )}
@@ -1435,6 +1448,7 @@ const CustomerMenu = () => {
                       onAdd={addToCart}
                       onRemove={removeFromCart}
                       isLcp={false}
+                      isOnlineDelivery={isOnlineDelivery}
                     />
                   ))}
                 </div>
@@ -2065,7 +2079,7 @@ const CustomerMenu = () => {
                 <div key={item.dishId} className="pt-2 first:pt-0 flex justify-between items-center text-xs font-semibold">
                   <div className="flex flex-col min-w-0 pr-2">
                     <span className="text-slate-800 font-extrabold truncate">{item.name}</span>
-                    <span className="text-[11px] text-brand-600 font-black">₹{item.price.toFixed(2)}</span>
+                    <span className="text-[11px] text-brand-600 font-black">₹{getCartItemPrice(item).toFixed(2)}</span>
                   </div>
 
                   <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-xl shrink-0">
@@ -2077,7 +2091,7 @@ const CustomerMenu = () => {
                     </button>
                     <span className="text-xs font-black px-1">{item.quantity}</span>
                     <button
-                      onClick={() => addToCart({ _id: item.dishId, name: item.name, price: item.price })}
+                      onClick={() => addToCart({ _id: item.dishId, name: item.name, price: item.price, offlinePrice: item.offlinePrice })}
                       className="w-5 h-5 rounded-md bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center transition-colors"
                     >
                       <Plus className="w-3 h-3" />

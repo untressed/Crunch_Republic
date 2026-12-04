@@ -68,6 +68,10 @@ const DishSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    offlinePrice: {
+      type: Number,
+      default: 0, // Used for Counter POS, Dine-In Table QR, Takeaway QR & Corporate; price is Online Delivery price
+    },
   },
   {
     timestamps: true,

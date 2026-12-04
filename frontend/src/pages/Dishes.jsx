@@ -38,6 +38,7 @@ const Dishes = () => {
   const [categoryId, setCategoryId] = useState('');
   const [price, setPrice] = useState('');
   const [originalPrice, setOriginalPrice] = useState('');
+  const [offlinePrice, setOfflinePrice] = useState('');
   const [description, setDescription] = useState('');
   const [isVeg, setIsVeg] = useState(true);
   const [isAvailable, setIsAvailable] = useState(true);
@@ -95,6 +96,7 @@ const Dishes = () => {
     setCategoryId(categories[0]._id);
     setPrice('');
     setOriginalPrice('');
+    setOfflinePrice('');
     setDescription('');
     setIsVeg(true);
     setIsAvailable(true);
@@ -113,6 +115,7 @@ const Dishes = () => {
     setCategoryId(dish.category?._id || categories[0]?._id);
     setPrice(dish.price.toString());
     setOriginalPrice(dish.originalPrice ? dish.originalPrice.toString() : '');
+    setOfflinePrice(dish.offlinePrice ? dish.offlinePrice.toString() : dish.price.toString());
     setDescription(dish.description || '');
     setIsVeg(dish.isVeg);
     setIsAvailable(dish.isAvailable);
@@ -276,6 +279,7 @@ const Dishes = () => {
             price: ci.price,
           })) : [],
           originalPrice: isCombo ? comboOriginalTotal : (originalPrice !== '' ? Number(originalPrice) : 0),
+          offlinePrice: offlinePrice !== '' ? Number(offlinePrice) : Number(price),
         }),
       });
 
@@ -449,18 +453,23 @@ const Dishes = () => {
                   <div className="p-5 flex-1 flex flex-col gap-2">
                     <div className="flex justify-between items-start gap-2">
                       <h4 className="font-extrabold text-slate-800 text-xs tracking-tight truncate leading-tight group-hover:text-brand-600 transition-colors">{dish.name}</h4>
-                      <div className="flex items-baseline gap-1.5 shrink-0">
-                        <span className="text-xs font-black text-brand-600">₹{dish.price.toFixed(0)}</span>
-                        {dish.originalPrice > dish.price && (
-                          <>
-                            <span className="text-[10px] text-slate-400 line-through font-bold">
-                              ₹{dish.originalPrice.toFixed(0)}
-                            </span>
-                            <span className="text-[9px] font-black text-emerald-700 bg-emerald-50 px-1 rounded border border-emerald-200">
-                              {Math.round(((dish.originalPrice - dish.price) / dish.originalPrice) * 100)}% OFF
-                            </span>
-                          </>
-                        )}
+                      <div className="flex flex-col items-end shrink-0">
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-xs font-black text-brand-600">₹{dish.price.toFixed(0)}</span>
+                          {dish.originalPrice > dish.price && (
+                            <>
+                              <span className="text-[10px] text-slate-400 line-through font-bold">
+                                ₹{dish.originalPrice.toFixed(0)}
+                              </span>
+                              <span className="text-[9px] font-black text-emerald-700 bg-emerald-50 px-1 rounded border border-emerald-200">
+                                {Math.round(((dish.originalPrice - dish.price) / dish.originalPrice) * 100)}% OFF
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <span className="text-[9px] font-bold text-slate-500">
+                          POS / Dine-In: ₹{(dish.offlinePrice > 0 ? dish.offlinePrice : dish.price).toFixed(0)}
+                        </span>
                       </div>
                     </div>
 
@@ -769,33 +778,50 @@ const Dishes = () => {
             </div>
 
             {!isCombo && (
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Original MRP (Strikethrough ₹)
-                </label>
-                <div className="flex gap-1.5">
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Online MRP (Strikethrough ₹)
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      value={originalPrice}
+                      onChange={(e) => setOriginalPrice(e.target.value)}
+                      placeholder="Optional (e.g. 124)"
+                      className="w-full px-3 py-2.5 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-brand-500 font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const p = Number(price);
+                        if (p > 0) setOriginalPrice(String(Math.round(p / 0.8)));
+                      }}
+                      className="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase shrink-0"
+                      title="Auto-calculate MRP for 20% OFF"
+                    >
+                      +20% OFF
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Offline / POS / Dine-In Price (₹)
+                  </label>
                   <input
                     type="number"
                     step="1"
                     min="0"
-                    value={originalPrice}
-                    onChange={(e) => setOriginalPrice(e.target.value)}
-                    placeholder="Optional (e.g. 124)"
-                    className="w-full px-3 py-2.5 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-brand-500 font-bold"
+                    value={offlinePrice}
+                    onChange={(e) => setOfflinePrice(e.target.value)}
+                    placeholder="Board price for POS, Dine-In & Takeaway"
+                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-brand-500 font-black"
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const p = Number(price);
-                      if (p > 0) setOriginalPrice(String(Math.round(p / 0.8)));
-                    }}
-                    className="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase shrink-0"
-                    title="Auto-calculate MRP for 20% OFF"
-                  >
-                    +20% OFF
-                  </button>
                 </div>
-              </div>
+              </>
             )}
 
             <div className="flex flex-col gap-1.5">

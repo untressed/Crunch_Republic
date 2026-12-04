@@ -66,7 +66,8 @@ const createDish = async (req, res) => {
       isAvailable, 
       isCombo, 
       comboItems, 
-      originalPrice 
+      originalPrice,
+      offlinePrice 
     } = req.body;
 
     if (!category || !name || price === undefined) {
@@ -115,6 +116,7 @@ const createDish = async (req, res) => {
       isCombo: Boolean(isCombo),
       comboItems: Array.isArray(comboItems) ? comboItems : [],
       originalPrice: originalPrice !== undefined ? Number(originalPrice) : 0,
+      offlinePrice: offlinePrice !== undefined ? Number(offlinePrice) : 0,
     });
 
     const populatedDish = await Dish.findById(dish._id)
@@ -142,7 +144,8 @@ const updateDish = async (req, res) => {
       isAvailable, 
       isCombo, 
       comboItems, 
-      originalPrice 
+      originalPrice,
+      offlinePrice 
     } = req.body;
     let dish = await Dish.findById(req.params.id);
 
@@ -178,6 +181,7 @@ const updateDish = async (req, res) => {
     if (isCombo !== undefined) dish.isCombo = Boolean(isCombo);
     if (comboItems !== undefined) dish.comboItems = Array.isArray(comboItems) ? comboItems : [];
     if (originalPrice !== undefined) dish.originalPrice = Number(originalPrice);
+    if (offlinePrice !== undefined) dish.offlinePrice = Number(offlinePrice);
 
     await dish.save();
     const populatedDish = await Dish.findById(dish._id)
