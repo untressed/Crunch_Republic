@@ -24,7 +24,8 @@ import {
   Search,
   Edit3,
   Copy,
-  Check
+  Check,
+  Eye
 } from 'lucide-react';
 
 // Client-side Canvas utility to composite official Crunch Republic logo right in the center of QR code
@@ -115,7 +116,8 @@ const CorporateCompanyCard = ({
   onEdit, 
   onDelete, 
   onPrint, 
-  onDownload 
+  onDownload,
+  onPreview 
 }) => {
   const [qrUrl, setQrUrl] = useState('');
   const [targetUrl, setTargetUrl] = useState('');
@@ -273,90 +275,158 @@ const CorporateCompanyCard = ({
       </div>
 
       {/* Card Footer Action Buttons */}
-      <div className="p-3.5 bg-slate-50/90 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+      <div className="p-3.5 bg-slate-50/90 border-t border-slate-100 grid grid-cols-3 gap-2">
+        <button
+          onClick={() => onPreview(company, qrUrl)}
+          disabled={!qrUrl}
+          className="py-2 px-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1 shadow-xs disabled:opacity-50"
+        >
+          <Eye className="w-3.5 h-3.5 text-amber-600" />
+          <span>Preview</span>
+        </button>
+
         <button
           onClick={() => onDownload(company, qrUrl)}
           disabled={!qrUrl}
-          className="py-2 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
+          className="py-2 px-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1 shadow-xs disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5 text-slate-500" />
-          <span>Download</span>
+          <span>Save</span>
         </button>
 
         <button
           onClick={() => onPrint(company, qrUrl)}
           disabled={!qrUrl}
-          className="py-2 px-3 bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm shadow-brand-500/20 disabled:opacity-50"
+          className="py-2 px-2.5 bg-brand-600 hover:bg-brand-500 text-white text-[11px] font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1 shadow-sm shadow-brand-500/20 disabled:opacity-50"
         >
           <Printer className="w-3.5 h-3.5" />
-          <span>Print Poster</span>
+          <span>Print</span>
         </button>
       </div>
     </div>
   );
 };
 
-// Full A4 Corporate Pantry / Cafeteria Poster (Edge-to-Edge printable layout)
+// Full A4 Food-Brand Corporate QR Poster (Logo + Company Name + QR + Food Aesthetic Showcase + Single CTA Line)
 const CorporateA4Poster = ({ company, qrUrl }) => {
   const companyName = company?.name || company?.title || '';
-  const companyAddress = company?.address || company?.subtitle || '';
+
+  const cartoonCategories = [
+    { label: 'Burgers', img: '/assets/dishes/burger.svg' },
+    { label: 'Fries', img: '/assets/dishes/fries.svg' },
+    { label: 'Corn Dogs', img: '/assets/dishes/corndog.svg' },
+    { label: 'Wraps', img: '/assets/dishes/wrap.svg' },
+    { label: 'Pasta & Noodles', img: '/assets/dishes/pasta.svg' },
+    { label: 'Shakes & Coffee', img: '/assets/dishes/shake.svg' },
+  ];
+
+  const signaturePhotos = [
+    { label: 'Special Burger', img: '/assets/dishes/burger_veg.webp' },
+    { label: 'Animal Fries', img: '/assets/dishes/fries_animal.webp' },
+    { label: 'Hakka Noodles', img: '/assets/dishes/noodles_hakka_veg.webp' },
+    { label: 'Cold Coffee', img: '/assets/dishes/mocktail_cold_coffee.webp' },
+  ];
 
   return (
-    <div className="w-[660px] max-w-full h-[960px] mx-auto my-auto flex flex-col justify-between items-center p-10 border-[5px] border-slate-950 rounded-[36px] bg-white text-slate-950 font-sans text-center shadow-none box-border">
-      {/* 1. Header with Crunch Republic Official Crest & Partner Badge */}
-      <div className="flex flex-col items-center w-full">
-        <CrunchLogo 
-          variant="crest" 
-          isDark={false} 
-          size="lg" 
-          color="#B91C1C" 
-          markClassName="w-20 h-20 mb-1.5" 
+    <div
+      className="w-[660px] max-w-full h-[960px] mx-auto my-auto flex flex-col justify-between items-center p-8 border-[5px] border-[#121214] rounded-[36px] bg-gradient-to-b from-[#FFFDF7] via-white to-[#FFF8EB] text-slate-950 font-sans text-center shadow-none box-border relative overflow-hidden"
+      style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
+    >
+      {/* Top Corner Aesthetic Dish Cartoons */}
+      <img
+        src="/assets/dishes/burger.svg"
+        alt=""
+        className="w-16 h-16 object-contain absolute top-5 left-6 opacity-90 -rotate-12 pointer-events-none"
+      />
+      <img
+        src="/assets/dishes/fries.svg"
+        alt=""
+        className="w-14 h-14 object-contain absolute top-24 left-12 opacity-75 rotate-6 pointer-events-none"
+      />
+      <img
+        src="/assets/dishes/coffee.svg"
+        alt=""
+        className="w-16 h-16 object-contain absolute top-5 right-6 opacity-90 rotate-12 pointer-events-none"
+      />
+      <img
+        src="/assets/dishes/corndog.svg"
+        alt=""
+        className="w-14 h-14 object-contain absolute top-24 right-12 opacity-75 -rotate-6 pointer-events-none"
+      />
+
+      {/* 1. Brand Logo Only (No extra tagline) */}
+      <div className="flex flex-col items-center w-full relative z-10 pt-1">
+        <CrunchLogo
+          variant="crest"
+          isDark={false}
+          size="lg"
+          color="#B91C1C"
+          showTagline={false}
+          markClassName="w-20 h-20 mb-1"
         />
-        <div className="mt-2.5 px-6 py-1.5 bg-amber-50 text-amber-950 border-2 border-amber-400 rounded-full text-xs font-black uppercase tracking-widest shadow-xs inline-block">
-          Official Desk Delivery Partner
-        </div>
       </div>
 
-      {/* 2. Dedicated Office Destination Box */}
-      <div className="my-3 p-5 bg-slate-50 rounded-3xl border-2 border-slate-200 w-full text-center">
-        <span className="text-xs uppercase font-extrabold text-slate-400 tracking-widest block mb-1">
-          Dedicated Office Hub
-        </span>
-        <h2 className="text-2xl sm:text-3xl font-black text-slate-950 leading-tight">
+      {/* 2. Clean Company Name Only */}
+      <div className="w-full max-w-md py-2 px-6 rounded-2xl bg-white/90 border-2 border-amber-400/70 shadow-xs relative z-10">
+        <h2 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight leading-tight">
           {companyName}
         </h2>
-        {companyAddress && (
-          <p className="text-sm font-semibold text-slate-600 mt-1 flex items-center justify-center gap-1.5">
-            📍 {companyAddress}
-          </p>
-        )}
       </div>
 
-      {/* 3. Huge High-Resolution QR Code */}
-      <div className="w-[360px] h-[360px] p-4 border-[3px] border-slate-300 rounded-3xl bg-white flex items-center justify-center shadow-xs">
+      {/* 3. High-Resolution Branded QR Code */}
+      <div className="w-[310px] h-[310px] p-4 border-[3px] border-[#B91C1C]/25 rounded-3xl bg-white flex items-center justify-center shadow-sm relative z-10">
         {qrUrl ? (
-          <img 
-            src={qrUrl} 
-            alt={companyName} 
-            className="w-full h-full object-contain" 
+          <img
+            src={qrUrl}
+            alt={companyName}
+            className="w-full h-full object-contain"
           />
         ) : (
           <div className="text-xs text-slate-400 font-bold uppercase">QR Code Loading...</div>
         )}
       </div>
 
-      {/* 4. Action Banner & Bottom Subtext */}
-      <div className="flex flex-col items-center w-full mt-3">
-        <div className="bg-slate-950 text-white rounded-2xl px-10 py-3.5 text-sm sm:text-base font-black tracking-widest uppercase shadow-md inline-block">
-          Scan & Order Direct To Desk
+      {/* 4. Aesthetic Food Showcase (Categories, Dish Cartoons & Signature Dish Photos) */}
+      <div className="w-full space-y-3 relative z-10 px-2">
+        {/* Dish Cartoons + Categories Strip */}
+        <div className="grid grid-cols-6 gap-2">
+          {cartoonCategories.map((cat) => (
+            <div
+              key={cat.label}
+              className="flex flex-col items-center justify-center p-2 rounded-2xl bg-amber-50/70 border border-amber-200/80"
+            >
+              <img src={cat.img} alt={cat.label} className="w-10 h-10 object-contain" />
+              <span className="text-[9px] font-black uppercase tracking-tight text-slate-800 mt-1 leading-tight">
+                {cat.label}
+              </span>
+            </div>
+          ))}
         </div>
-        
-        <p className="text-xs text-slate-600 font-bold uppercase mt-3.5 tracking-wider">
-          Fresh handcrafted food & hot coffee delivered warm to your floor
-        </p>
-        <p className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase mt-1">
-          No Waiting • Live Order Tracking • Instant UPI Payments
-        </p>
+
+        {/* Real Signature Food Photos Strip */}
+        <div className="grid grid-cols-4 gap-3 pt-1">
+          {signaturePhotos.map((dish) => (
+            <div key={dish.label} className="flex flex-col items-center gap-1">
+              <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-amber-400/70 shadow-xs bg-slate-100">
+                <img
+                  src={dish.img}
+                  alt={dish.label}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="text-[9.5px] font-extrabold text-slate-700 leading-tight">
+                {dish.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 5. Single CTA Line Only */}
+      <div className="w-full flex justify-center relative z-10 pb-1">
+        <div className="bg-[#B91C1C] text-white rounded-full px-10 py-3.5 text-sm sm:text-base font-black tracking-widest uppercase shadow-md inline-block border-2 border-amber-300">
+          Scan to order at your location
+        </div>
       </div>
     </div>
   );
@@ -418,6 +488,7 @@ const QrCenter = () => {
 
   // Print State: 'single-table' | 'single-company' | 'batch' | null
   const [printMode, setPrintMode] = useState(null);
+  const [previewPoster, setPreviewPoster] = useState(null);
   const [singlePrintData, setSinglePrintData] = useState(null);
 
   // Batch Printing
@@ -1201,6 +1272,7 @@ const QrCenter = () => {
                       onDelete={handleRemoveCompany}
                       onPrint={(c, qr) => handlePrintSingleCompany(c, qr)}
                       onDownload={(c, qr) => handleDownloadCompanyQr(c, qr)}
+                      onPreview={(c, qr) => setPreviewPoster({ company: c, qrUrl: qr })}
                     />
                   ))}
                 </div>
@@ -1390,6 +1462,41 @@ const QrCenter = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Preview Corporate A4 Poster */}
+      {previewPoster && (
+        <div className="print:hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-slate-100 rounded-3xl max-w-3xl w-full p-5 shadow-2xl space-y-4 my-4 max-h-[94vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
+              <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-tight">
+                Corporate QR Poster Preview — {previewPoster.company?.name}
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    const { company, qrUrl } = previewPoster;
+                    setPreviewPoster(null);
+                    handlePrintSingleCompany(company, qrUrl);
+                  }}
+                  className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Poster</span>
+                </button>
+                <button
+                  onClick={() => setPreviewPoster(null)}
+                  className="px-3 py-2 bg-white hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold border border-slate-200"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            <div className="overflow-y-auto flex-1 flex justify-center py-2">
+              <CorporateA4Poster company={previewPoster.company} qrUrl={previewPoster.qrUrl} />
+            </div>
           </div>
         </div>
       )}

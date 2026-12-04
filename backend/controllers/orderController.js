@@ -105,8 +105,8 @@ const createOrder = async (req, res) => {
         return res.status(400).json({ success: false, message: `Dish ${dish.name} is currently unavailable` });
       }
 
-      const isOnlineDelivery = orderType === 'delivery';
-      const itemPrice = isOnlineDelivery ? dish.price : (dish.offlinePrice > 0 ? dish.offlinePrice : dish.price);
+      const isOnlinePricing = orderType === 'delivery' || orderType === 'company_delivery';
+      const itemPrice = isOnlinePricing ? dish.price : (dish.offlinePrice > 0 ? dish.offlinePrice : dish.price);
       const quantity = Number(item.quantity);
       subtotal += itemPrice * quantity;
 

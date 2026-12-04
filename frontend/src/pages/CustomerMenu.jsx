@@ -707,7 +707,7 @@ const CustomerMenu = () => {
 
   const getItemQuantityInCart = (dishId) => cartMap.get(dishId) || 0;
 
-  const isOnlineDelivery = selectedChannel === 'delivery';
+  const isOnlineDelivery = selectedChannel === 'delivery' || selectedChannel === 'company_delivery' || isCompanyDelivery;
   const getCartItemPrice = (item) => (isOnlineDelivery ? item.price : (item.offlinePrice > 0 ? item.offlinePrice : item.price));
 
   const cartTotalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0);
