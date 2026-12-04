@@ -29,7 +29,8 @@ import {
   Truck,
   Bike,
   Navigation,
-  MapPin
+  MapPin,
+  RefreshCw
 } from 'lucide-react';
 
 const Orders = () => {
@@ -54,8 +55,9 @@ const Orders = () => {
   // Real-time in-app Bill Request Notification banner (No alert box!)
   const [billNotification, setBillNotification] = useState(null);
 
-  // Dispatching state for Shadowfax
+  // Dispatching & live tracking state for Shadowfax
   const [dispatchingOrderId, setDispatchingOrderId] = useState(null);
+  const [trackingOrderId, setTrackingOrderId] = useState(null);
 
   // Invoice Modal states
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
@@ -262,6 +264,48 @@ const Orders = () => {
     }
   };
 
+  // Poll live Shadowfax status every 20s for active in-progress deliveries
+  useEffect(() => {
+    const activeDeliveryIds = orders
+      .filter(
+        (o) =>
+          o.shadowfax?.sfxOrderId &&
+          ['allocating', 'assigned', 'arrived_pickup', 'picked_up'].includes(o.shadowfax.status)
+      )
+      .map((o) => o._id);
+
+    if (activeDeliveryIds.length === 0) return;
+
+    const intervalId = setInterval(() => {
+      activeDeliveryIds.forEach((id) => {
+        handleTrackShadowfax(id, true);
+      });
+    }, 20000);
+
+    return () => clearInterval(intervalId);
+  }, [orders]);
+
+  // Refresh live Shadowfax rider assignment & tracking status
+  const handleTrackShadowfax = async (orderId, silent = false) => {
+    if (!silent) setTrackingOrderId(orderId);
+    try {
+      const res = await fetch(`/api/delivery/shadowfax/track/${orderId}`);
+      const json = await res.json();
+      if (json.success && json.data) {
+        setOrders((prev) =>
+          prev.map((o) => (o._id === orderId ? { ...o, shadowfax: { ...o.shadowfax, ...json.data } } : o))
+        );
+        setSelectedOrder((curr) =>
+          curr?._id === orderId ? { ...curr, shadowfax: { ...curr.shadowfax, ...json.data } } : curr
+        );
+      }
+    } catch (err) {
+      if (!silent) console.error('Shadowfax track error:', err);
+    } finally {
+      if (!silent) setTrackingOrderId(null);
+    }
+  };
+
   // Dispatch Shadowfax on-demand rider
   const handleDispatchShadowfax = async (orderId) => {
     setDispatchingOrderId(orderId);
@@ -415,38 +459,77 @@ const Orders = () => {
         {supportsShadowfax && (
           <div className="pl-1">
             {hasShadowfax && sfxStatus !== 'unassigned' ? (
-              <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 text-[10px] space-y-1">
-                <div className="flex items-center justify-between font-bold">
-                  <span className="flex items-center gap-1.5 text-amber-950 font-black">
-                    <Bike className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
-                    {order.shadowfax.riderName ? `Rider: ${order.shadowfax.riderName}` : 'Assigning Rider...'}
+              <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 text-[10px] space-y-1.5">
+                <div className="flex items-center justify-between gap-2 font-bold">
+                  <span className="flex items-center gap-1.5 text-amber-950 font-black truncate">
+                    <Bike className={`w-3.5 h-3.5 text-amber-600 shrink-0 ${sfxStatus === 'allocating' ? 'animate-pulse' : ''}`} />
+                    {order.shadowfax.riderName || 'Assigning Rider...'}
                   </span>
-                  <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                  <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full shrink-0 ${
                     sfxStatus === 'delivered' ? 'bg-emerald-100 text-emerald-800' :
                     sfxStatus === 'picked_up' ? 'bg-blue-100 text-blue-800' :
+                    sfxStatus === 'assigned' || sfxStatus === 'arrived_pickup' ? 'bg-indigo-100 text-indigo-800' :
                     sfxStatus === 'cancelled' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
                   }`}>
-                    {sfxStatus.replace('_', ' ')}
+                    {sfxStatus === 'allocating'
+                      ? 'Finding Rider'
+                      : sfxStatus === 'assigned'
+                        ? 'Rider Assigned'
+                        : sfxStatus === 'arrived_pickup'
+                          ? 'At Store'
+                          : sfxStatus === 'picked_up'
+                            ? 'Out for Delivery'
+                            : sfxStatus.replace('_', ' ')}
                   </span>
                 </div>
+
+                <div className="flex items-center justify-between text-[9px] text-slate-500 font-mono">
+                  <span>SFX ID: {order.shadowfax.sfxOrderId}</span>
+                </div>
+
                 {order.shadowfax.riderPhone && (
                   <div className="text-slate-600 text-[10px] font-medium flex items-center gap-1">
                     <Smartphone className="w-2.5 h-2.5 text-slate-400" />
-                    Phone: <span className="font-mono font-bold text-slate-800">{order.shadowfax.riderPhone}</span>
+                    Rider Phone:{' '}
+                    <a
+                      href={`tel:${order.shadowfax.riderPhone}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-mono font-bold text-slate-900 underline"
+                    >
+                      {order.shadowfax.riderPhone}
+                    </a>
                   </div>
                 )}
-                {order.shadowfax.trackingUrl && (
-                  <a
-                    href={order.shadowfax.trackingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1 text-amber-800 font-extrabold hover:text-amber-950 hover:underline pt-0.5"
+
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  {order.shadowfax.trackingUrl ? (
+                    <a
+                      href={order.shadowfax.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 text-amber-800 font-extrabold hover:text-amber-950 hover:underline"
+                    >
+                      <Navigation className="w-2.5 h-2.5 text-amber-600" />
+                      Live GPS Map ↗
+                    </a>
+                  ) : (
+                    <span />
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleTrackShadowfax(order._id);
+                    }}
+                    disabled={trackingOrderId === order._id}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 font-bold hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    <Navigation className="w-2.5 h-2.5 text-amber-600" />
-                    Open Live GPS Tracking Map ↗
-                  </a>
-                )}
+                    <RefreshCw className={`w-2.5 h-2.5 ${trackingOrderId === order._id ? 'animate-spin' : ''}`} />
+                    <span>{trackingOrderId === order._id ? 'Checking...' : 'Refresh Rider'}</span>
+                  </button>
+                </div>
               </div>
             ) : (
               <button
