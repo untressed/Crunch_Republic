@@ -581,41 +581,51 @@ const PosTerminal = () => {
                 </div>
               </div>
             ) : (
-              /* Active Cart Punching */
+              /* Active Cart Punching - Compact Single-Screen Layout */
               <div className="flex-1 flex flex-col h-full overflow-hidden">
-                {/* Cart Customer Info Bar */}
-                <div className="p-4 border-b border-slate-100 bg-slate-50/70 space-y-2.5">
-                  <div className="grid grid-cols-2 gap-2">
+                {/* Compact Customer, Table & Kitchen Note Bar */}
+                <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/70 space-y-1.5 shrink-0">
+                  <div className="grid grid-cols-3 gap-1.5">
                     <div className="relative">
-                      <User className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <User className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Guest Name"
+                        placeholder="Guest"
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-500"
+                        className="w-full pl-6 pr-1.5 py-1 text-[11px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-500"
                       />
                     </div>
                     <div className="relative">
-                      <Phone className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <Phone className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Mobile (Optional)"
+                        placeholder="Mobile"
                         value={customerMobile}
                         onChange={(e) => setCustomerMobile(e.target.value)}
-                        className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-500"
+                        className="w-full pl-6 pr-1.5 py-1 text-[11px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-500"
+                      />
+                    </div>
+                    <div className="relative">
+                      <FileText className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        placeholder="Note..."
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        className="w-full pl-6 pr-1.5 py-1 text-[11px] bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-500"
                       />
                     </div>
                   </div>
 
                   {orderType === 'dine_in' && (
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-slate-600 shrink-0">Table:</span>
+                      <span className="text-[10px] font-bold uppercase text-slate-500 shrink-0">Table:</span>
                       {restaurant?.tables?.length > 0 ? (
                         <select
                           value={tableNumber}
                           onChange={(e) => setTableNumber(e.target.value)}
-                          className="flex-1 px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-brand-500 font-bold"
+                          className="flex-1 px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-brand-500 font-bold"
                         >
                           {restaurant.tables.map((t) => (
                             <option key={t} value={t}>
@@ -629,221 +639,201 @@ const PosTerminal = () => {
                           placeholder="Table No (e.g. Table 4)"
                           value={tableNumber}
                           onChange={(e) => setTableNumber(e.target.value)}
-                          className="flex-1 px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-brand-500 font-bold"
+                          className="flex-1 px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-brand-500 font-bold"
                         />
                       )}
                     </div>
                   )}
-
-                  <div className="relative">
-                    <FileText className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder="Kitchen note (e.g. Extra spicy, no onion)"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-500"
-                    />
-                  </div>
                 </div>
 
-                {/* Cart Items List */}
-                <div className="pos-cart-scroll p-4 space-y-2.5">
+                {/* Compact Cart Items List */}
+                <div className="pos-cart-scroll px-3 py-2 space-y-1.5">
                   {cart.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center p-8 text-center text-slate-400">
-                      <ShoppingBag className="w-8 h-8 text-slate-300 mb-2 stroke-[1.5]" />
+                    <div className="h-full flex flex-col items-center justify-center p-6 text-center text-slate-400">
+                      <ShoppingBag className="w-7 h-7 text-slate-300 mb-1.5 stroke-[1.5]" />
                       <span className="text-xs font-bold text-slate-600">Order Ticket is Empty</span>
-                      <p className="text-[11px] text-slate-400 mt-1 max-w-[200px]">
-                        Tap dishes on the left menu to add them to this counter order.
+                      <p className="text-[11px] text-slate-400 mt-0.5 max-w-[200px]">
+                        Tap dishes on the left menu to add items.
                       </p>
                     </div>
                   ) : (
                     cart.map((item) => (
                       <div
                         key={item.dish._id}
-                        className="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/90 flex items-center justify-between gap-2"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-50/90 border border-slate-200/90 flex items-center justify-between gap-2"
                       >
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-xs font-bold text-slate-900 truncate">{item.name}</h4>
-                          <span className="text-[11px] font-semibold text-slate-500 font-mono">
-                            ₹{item.price} × {item.quantity} = ₹{item.price * item.quantity}
+                          <h4 className="text-[11px] font-bold text-slate-900 truncate leading-tight">
+                            {item.name}
+                          </h4>
+                          <span className="text-[10px] font-semibold text-slate-500 font-mono leading-none">
+                            ₹{item.price} × {item.quantity}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs">
+                        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-md p-0.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.dish._id, -1)}
-                            className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            className="w-5 h-5 rounded flex items-center justify-center text-slate-600 hover:bg-slate-100 cursor-pointer"
                           >
-                            <Minus className="w-3 h-3" />
+                            <Minus className="w-2.5 h-2.5" />
                           </button>
-                          <span className="text-xs font-black font-mono px-1 min-w-[16px] text-center text-slate-900">
+                          <span className="text-[11px] font-black font-mono px-1 min-w-[14px] text-center text-slate-900">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.dish._id, 1)}
-                            className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            className="w-5 h-5 rounded flex items-center justify-center text-slate-600 hover:bg-slate-100 cursor-pointer"
                           >
-                            <Plus className="w-3 h-3" />
+                            <Plus className="w-2.5 h-2.5" />
                           </button>
                         </div>
+
+                        <span className="text-[11px] font-black font-mono text-slate-900 w-12 text-right shrink-0">
+                          ₹{item.price * item.quantity}
+                        </span>
 
                         <button
                           type="button"
                           onClick={() => removeFromCart(item.dish._id)}
-                          className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3 h-3" />
                         </button>
                       </div>
                     ))
                   )}
                 </div>
 
-                {/* Billing, Discount & Payment Area */}
+                {/* Compact Billing, Discount & Payment Footer */}
                 {cart.length > 0 && (
-                  <div className="p-4 border-t border-slate-200 bg-white space-y-3 shrink-0 shadow-lg">
-                    {/* Quick Discount Input */}
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 relative">
-                        <Tag className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <div className="px-3 py-2.5 border-t border-slate-200 bg-white space-y-2 shrink-0 shadow-lg">
+                    {/* Row 1: Discount + Cash Tendered side-by-side */}
+                    <div className={`grid ${paymentMethod === 'cash' ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5`}>
+                      <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                        <Tag className="w-3 h-3 text-slate-400 shrink-0" />
                         <input
                           type="number"
-                          placeholder="Discount"
+                          placeholder="Disc"
                           value={discount || ''}
                           onChange={(e) => setDiscount(e.target.value)}
-                          className="w-full pl-8 pr-2.5 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-brand-500 font-mono"
+                          className="w-full min-w-0 text-[11px] bg-transparent text-slate-900 focus:outline-none font-mono"
                         />
+                        <div className="flex bg-slate-200/70 p-0.5 rounded text-[9px] font-bold shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setDiscountType('flat')}
+                            className={`px-1.5 py-0.5 rounded cursor-pointer ${
+                              discountType === 'flat' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                            }`}
+                          >
+                            ₹
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDiscountType('percentage')}
+                            className={`px-1.5 py-0.5 rounded cursor-pointer ${
+                              discountType === 'percentage'
+                                ? 'bg-white text-slate-900 shadow-2xs'
+                                : 'text-slate-500'
+                            }`}
+                          >
+                            %
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px] font-bold">
-                        <button
-                          type="button"
-                          onClick={() => setDiscountType('flat')}
-                          className={`px-2 py-1 rounded cursor-pointer ${
-                            discountType === 'flat' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
-                          }`}
-                        >
-                          ₹ Flat
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDiscountType('percentage')}
-                          className={`px-2 py-1 rounded cursor-pointer ${
-                            discountType === 'percentage'
-                              ? 'bg-white text-slate-900 shadow-2xs'
-                              : 'text-slate-500'
-                          }`}
-                        >
-                          % Off
-                        </button>
-                      </div>
-                    </div>
 
-                    {/* Payment Mode Selector */}
-                    <div className="space-y-1.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-                        Payment Mode Collected:
-                      </span>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('cash')}
-                          className={`py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                            paymentMethod === 'cash'
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-800 shadow-2xs'
-                              : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                          }`}
-                        >
-                          <Banknote className="w-3.5 h-3.5" /> Cash
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('upi')}
-                          className={`py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                            paymentMethod === 'upi'
-                              ? 'bg-brand-50 border-brand-500 text-brand-700 shadow-2xs'
-                              : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                          }`}
-                        >
-                          <QrCode className="w-3.5 h-3.5" /> UPI QR
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('card')}
-                          className={`py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                            paymentMethod === 'card'
-                              ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
-                              : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                          }`}
-                        >
-                          <CreditCard className="w-3.5 h-3.5" /> Card / POS
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Cash Tendered Calculator */}
-                    {paymentMethod === 'cash' && (
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-600 font-medium">Cash Tendered:</span>
+                      {paymentMethod === 'cash' && (
+                        <div className="flex items-center justify-between gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                          <span className="text-[10px] font-bold text-slate-500 shrink-0">Cash:</span>
                           <input
                             type="number"
                             placeholder={`₹${grandTotal}`}
                             value={cashTendered}
                             onChange={(e) => setCashTendered(e.target.value)}
-                            className="w-24 px-2 py-0.5 text-right font-mono font-bold bg-white border border-slate-200 rounded text-slate-900 focus:outline-none focus:border-brand-500"
+                            className="w-full min-w-0 text-right text-[11px] font-mono font-bold bg-transparent text-slate-900 focus:outline-none"
                           />
                         </div>
-                        {changeDue > 0 && (
-                          <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/80 font-bold text-emerald-700">
-                            <span>Return Change:</span>
-                            <span className="font-mono text-sm">₹{changeDue}</span>
-                          </div>
-                        )}
+                      )}
+                    </div>
+
+                    {paymentMethod === 'cash' && changeDue > 0 && (
+                      <div className="flex items-center justify-between px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700">
+                        <span>Return Change:</span>
+                        <span className="font-mono">₹{changeDue}</span>
                       </div>
                     )}
 
-                    {/* Subtotal, Discount, GST & Total */}
-                    <div className="space-y-1 text-xs pt-1">
-                      <div className="flex justify-between text-slate-500">
-                        <span>Subtotal:</span>
-                        <span className="font-mono">₹{subtotal.toFixed(2)}</span>
-                      </div>
-                      {calculatedDiscount > 0 && (
-                        <div className="flex justify-between text-emerald-600 font-semibold">
-                          <span>Discount:</span>
-                          <span className="font-mono">-₹{calculatedDiscount.toFixed(2)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between text-slate-500">
-                        <span>GST (5% Included):</span>
-                        <span className="font-mono">₹{gstTax.toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between items-baseline pt-1.5 border-t border-slate-200 text-slate-900 font-bold">
-                        <span className="text-sm">Total to Collect:</span>
-                        <span className="text-xl font-black font-mono text-slate-900">
-                          ₹{grandTotal.toFixed(2)}
-                        </span>
-                      </div>
+                    {/* Row 2: Slim Payment Mode Selector */}
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('cash')}
+                        className={`py-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 transition cursor-pointer ${
+                          paymentMethod === 'cash'
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        <Banknote className="w-3 h-3" /> Cash
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('upi')}
+                        className={`py-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 transition cursor-pointer ${
+                          paymentMethod === 'upi'
+                            ? 'bg-brand-50 border-brand-500 text-brand-700'
+                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        <QrCode className="w-3 h-3" /> UPI QR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('card')}
+                        className={`py-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 transition cursor-pointer ${
+                          paymentMethod === 'card'
+                            ? 'bg-slate-900 border-slate-900 text-white'
+                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        <CreditCard className="w-3 h-3" /> Card
+                      </button>
                     </div>
 
-                    {/* Main Punch & Print Button */}
+                    {/* Row 3: Compact Summary Strip */}
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span>Sub: <strong className="font-mono text-slate-700">₹{subtotal.toFixed(0)}</strong></span>
+                        {calculatedDiscount > 0 && (
+                          <span className="text-emerald-600 font-semibold">
+                            -₹{calculatedDiscount.toFixed(0)}
+                          </span>
+                        )}
+                        <span>GST (5% Incl.): <strong className="font-mono text-slate-700">₹{gstTax.toFixed(2)}</strong></span>
+                      </div>
+                      <span className="text-base font-black font-mono text-slate-900 shrink-0">
+                        ₹{grandTotal.toFixed(0)}
+                      </span>
+                    </div>
+
+                    {/* Row 4: Main Punch & Print Button */}
                     <button
                       type="button"
                       onClick={handlePunchOrder}
                       disabled={isSubmitting || cart.length === 0}
-                      className="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-extrabold text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-md shadow-brand-500/20 transition cursor-pointer disabled:opacity-50"
+                      className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md shadow-brand-500/20 transition cursor-pointer disabled:opacity-50"
                     >
                       {isSubmitting ? (
                         <>
-                          <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></div>
+                          <div className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></div>
                           <span>Punching KOT...</span>
                         </>
                       ) : (
                         <>
-                          <Printer className="w-4 h-4" />
+                          <Printer className="w-3.5 h-3.5" />
                           <span>Dispatch KOT & Collect ₹{grandTotal}</span>
                         </>
                       )}
