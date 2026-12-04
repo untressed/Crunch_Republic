@@ -12,7 +12,6 @@ import {
   Trash2,
   Store,
   Utensils,
-  CreditCard,
   QrCode,
   Banknote,
   CheckCircle2,
@@ -49,8 +48,8 @@ const PosTerminal = () => {
   // Payment & Billing state
   const [discount, setDiscount] = useState(0);
   const [discountType, setDiscountType] = useState('flat'); // 'flat' | 'percentage'
-  const [paymentMethod, setPaymentMethod] = useState('cash'); // 'cash' | 'upi' | 'card'
   const [cashTendered, setCashTendered] = useState('');
+  const [submittingMode, setSubmittingMode] = useState(null); // 'cash' | 'upi' | null
 
   // Actions state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -177,12 +176,14 @@ const PosTerminal = () => {
     return tendered > grandTotal ? tendered - grandTotal : 0;
   }, [cashTendered, grandTotal]);
 
-  // Handle Order Placement
-  const handlePunchOrder = async () => {
+  // Handle Direct Counter Payment & Order Placement (Cash or Cashfree UPI)
+  const handlePunchOrder = async (mode = 'cash') => {
     if (cart.length === 0) return;
     setIsSubmitting(true);
+    setSubmittingMode(mode);
 
     try {
+      const isUpi = mode === 'upi';
       const payload = {
         tableNumber: orderType === 'counter' ? 'Counter Desk' : (tableNumber || 'Table 1'),
         orderType: orderType === 'counter' ? 'counter' : 'dine_in',
@@ -195,8 +196,8 @@ const PosTerminal = () => {
           quantity: item.quantity,
         })),
         discount: calculatedDiscount,
-        paymentMethod,
-        paymentStatus: 'paid',
+        paymentMethod: isUpi ? 'online_cashfree' : 'cash',
+        paymentStatus: isUpi ? 'pending' : 'paid',
         specialInstructions: notes.trim(),
       };
 
@@ -210,16 +211,68 @@ const PosTerminal = () => {
       });
 
       const json = await res.json();
-      if (json.success) {
-        setCompletedOrder(json.data);
-      } else {
+      if (!json.success) {
         alert(json.message || 'Failed to punch POS order');
+        return;
+      }
+
+      const createdOrder = json.data;
+
+      if (!isUpi) {
+        setCompletedOrder(createdOrder);
+        return;
+      }
+
+      // UPI selected: immediately launch Cashfree Checkout
+      const cfRes = await fetch('/api/payment/cashfree/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: createdOrder._id }),
+      });
+      const cfData = await cfRes.json();
+      if (!cfData.success) {
+        alert(cfData.message || 'Failed to launch Cashfree UPI checkout.');
+        return;
+      }
+
+      const verifyPosPayment = async (cfOrderId, isSimulation = false) => {
+        const verifyRes = await fetch('/api/payment/cashfree/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: createdOrder._id,
+            cashfreeOrderId: cfOrderId,
+            isSimulation,
+          }),
+        });
+        const verifyJson = await verifyRes.json();
+        if (verifyJson.success) {
+          setCompletedOrder(verifyJson.data || { ...createdOrder, paymentStatus: 'paid', paymentMethod: 'online_cashfree' });
+        } else {
+          alert(verifyJson.message || 'Cashfree payment verification failed.');
+        }
+      };
+
+      if (cfData.isSimulation || !window.Cashfree) {
+        await verifyPosPayment(cfData.cashfreeOrderId, true);
+      } else {
+        const cashfree = window.Cashfree({ mode: cfData.environment || 'production' });
+        const result = await cashfree.checkout({
+          paymentSessionId: cfData.paymentSessionId,
+          redirectTarget: '_modal',
+        });
+        if (result?.paymentDetails) {
+          await verifyPosPayment(cfData.cashfreeOrderId, false);
+        } else if (result?.error) {
+          alert(result.error.message || 'Cashfree UPI payment was cancelled or incomplete.');
+        }
       }
     } catch (err) {
       console.error('POS punch error:', err);
-      alert('Error connecting to POS server');
+      alert('Error connecting to POS / Cashfree server');
     } finally {
       setIsSubmitting(false);
+      setSubmittingMode(null);
     }
   };
 
@@ -707,11 +760,11 @@ const PosTerminal = () => {
                   )}
                 </div>
 
-                {/* Compact Billing, Discount & Payment Footer */}
+                {/* Compact Billing, Discount & Direct Payment Footer */}
                 {cart.length > 0 && (
                   <div className="px-3 py-2.5 border-t border-slate-200 bg-white space-y-2 shrink-0 shadow-lg">
                     {/* Row 1: Discount + Cash Tendered side-by-side */}
-                    <div className={`grid ${paymentMethod === 'cash' ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5`}>
+                    <div className="grid grid-cols-2 gap-1.5">
                       <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
                         <Tag className="w-3 h-3 text-slate-400 shrink-0" />
                         <input
@@ -745,65 +798,26 @@ const PosTerminal = () => {
                         </div>
                       </div>
 
-                      {paymentMethod === 'cash' && (
-                        <div className="flex items-center justify-between gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
-                          <span className="text-[10px] font-bold text-slate-500 shrink-0">Cash:</span>
-                          <input
-                            type="number"
-                            placeholder={`₹${grandTotal}`}
-                            value={cashTendered}
-                            onChange={(e) => setCashTendered(e.target.value)}
-                            className="w-full min-w-0 text-right text-[11px] font-mono font-bold bg-transparent text-slate-900 focus:outline-none"
-                          />
-                        </div>
-                      )}
+                      <div className="flex items-center justify-between gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                        <span className="text-[10px] font-bold text-slate-500 shrink-0">Cash:</span>
+                        <input
+                          type="number"
+                          placeholder={`₹${grandTotal}`}
+                          value={cashTendered}
+                          onChange={(e) => setCashTendered(e.target.value)}
+                          className="w-full min-w-0 text-right text-[11px] font-mono font-bold bg-transparent text-slate-900 focus:outline-none"
+                        />
+                      </div>
                     </div>
 
-                    {paymentMethod === 'cash' && changeDue > 0 && (
+                    {changeDue > 0 && (
                       <div className="flex items-center justify-between px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700">
                         <span>Return Change:</span>
                         <span className="font-mono">₹{changeDue}</span>
                       </div>
                     )}
 
-                    {/* Row 2: Slim Payment Mode Selector */}
-                    <div className="grid grid-cols-3 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('cash')}
-                        className={`py-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 transition cursor-pointer ${
-                          paymentMethod === 'cash'
-                            ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                        }`}
-                      >
-                        <Banknote className="w-3 h-3" /> Cash
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('upi')}
-                        className={`py-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 transition cursor-pointer ${
-                          paymentMethod === 'upi'
-                            ? 'bg-brand-50 border-brand-500 text-brand-700'
-                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                        }`}
-                      >
-                        <QrCode className="w-3 h-3" /> UPI QR
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('card')}
-                        className={`py-1.5 rounded-lg text-[11px] font-bold border flex items-center justify-center gap-1 transition cursor-pointer ${
-                          paymentMethod === 'card'
-                            ? 'bg-slate-900 border-slate-900 text-white'
-                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                        }`}
-                      >
-                        <CreditCard className="w-3 h-3" /> Card
-                      </button>
-                    </div>
-
-                    {/* Row 3: Compact Summary Strip */}
+                    {/* Row 2: Compact Summary Strip */}
                     <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span>Sub: <strong className="font-mono text-slate-700">₹{subtotal.toFixed(0)}</strong></span>
@@ -819,25 +833,36 @@ const PosTerminal = () => {
                       </span>
                     </div>
 
-                    {/* Row 4: Main Punch & Print Button */}
-                    <button
-                      type="button"
-                      onClick={handlePunchOrder}
-                      disabled={isSubmitting || cart.length === 0}
-                      className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md shadow-brand-500/20 transition cursor-pointer disabled:opacity-50"
-                    >
-                      {isSubmitting ? (
-                        <>
+                    {/* Row 3: Direct Payment Actions (Cash or Cashfree UPI) */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handlePunchOrder('cash')}
+                        disabled={isSubmitting || cart.length === 0}
+                        className="py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-xs uppercase tracking-wide flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition cursor-pointer disabled:opacity-50"
+                      >
+                        {isSubmitting && submittingMode === 'cash' ? (
                           <div className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></div>
-                          <span>Punching KOT...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Printer className="w-3.5 h-3.5" />
-                          <span>Dispatch KOT & Collect ₹{grandTotal}</span>
-                        </>
-                      )}
-                    </button>
+                        ) : (
+                          <Banknote className="w-3.5 h-3.5" />
+                        )}
+                        <span>Cash ₹{grandTotal}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handlePunchOrder('upi')}
+                        disabled={isSubmitting || cart.length === 0}
+                        className="py-2.5 px-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-extrabold text-xs uppercase tracking-wide flex items-center justify-center gap-1.5 shadow-md shadow-brand-500/20 transition cursor-pointer disabled:opacity-50"
+                      >
+                        {isSubmitting && submittingMode === 'upi' ? (
+                          <div className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></div>
+                        ) : (
+                          <QrCode className="w-3.5 h-3.5" />
+                        )}
+                        <span>UPI Cashfree</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
