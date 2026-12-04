@@ -1,18 +1,12 @@
 /**
- * Shadowfax On-Demand Hyperlocal Delivery Integration Service
- * Supports:
- * - Serviceability & Cost Estimation
- * - Order Creation & Rider Dispatch
- * - Live Order Tracking & GPS
- * - Order Cancellation
- * - Webhook Status Mapping
- * - Sandbox / Staging & Production environments
+ * Shadowfax On-Demand Hyperlocal / Flash Delivery Integration Service
+ * Uses Shadowfax Client Gateway API (dale.shadowfax.in / dale.staging.shadowfax.in)
  */
 
-const getBaseUrl = (environment = 'sandbox') => {
+const getBaseUrl = (environment = 'production') => {
   return environment === 'production'
-    ? 'https://flash.shadowfax.in'
-    : 'https://flash-staging.shadowfax.in';
+    ? 'https://dale.shadowfax.in'
+    : 'https://dale.staging.shadowfax.in';
 };
 
 /**
@@ -20,66 +14,13 @@ const getBaseUrl = (environment = 'sandbox') => {
  */
 const mapShadowfaxStatus = (sfxStatus = '') => {
   const s = String(sfxStatus).toLowerCase().trim();
-  if (['allocating', 'order_created', 'created'].includes(s)) return 'allocating';
-  if (['assigned', 'allotted', 'rider_assigned'].includes(s)) return 'assigned';
-  if (['arrived_pickup', 'reached_store', 'reached_pickup'].includes(s)) return 'arrived_pickup';
-  if (['picked_up', 'out_for_delivery', 'in_transit'].includes(s)) return 'picked_up';
+  if (['allocating', 'order_created', 'created', 'new'].includes(s)) return 'allocating';
+  if (['assigned', 'allotted', 'rider_assigned', 'accepted'].includes(s)) return 'assigned';
+  if (['arrived_pickup', 'reached_store', 'reached_pickup', 'arrived_at_pickup'].includes(s)) return 'arrived_pickup';
+  if (['picked_up', 'out_for_delivery', 'in_transit', 'dispatched'].includes(s)) return 'picked_up';
   if (['delivered', 'completed', 'successful'].includes(s)) return 'delivered';
-  if (['cancelled', 'rejected', 'failed', 'returned'].includes(s)) return 'cancelled';
+  if (['cancelled', 'rejected', 'failed', 'returned', 'rts'].includes(s)) return 'cancelled';
   return 'allocating';
-};
-
-/**
- * 1. Check Serviceability between Crunch Republic pickup & customer delivery address
- */
-const checkServiceability = async ({ pickupLat, pickupLng, deliveryLat, deliveryLng, pincode, restaurant }) => {
-  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'sandbox';
-  const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
-  const baseUrl = getBaseUrl(env);
-
-  // If no API key is provided, provide graceful fallback simulation so testing works smoothly
-  if (!apiKey) {
-    return {
-      serviceable: true,
-      simulated: true,
-      estimatedDeliveryFee: 45,
-      estimatedMinutes: 30,
-      message: 'Shadowfax simulated response (Add API Key in Profile Settings to connect live).'
-    };
-  }
-
-  try {
-    const response = await fetch(`${baseUrl}/api/v3/orders/serviceability/`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Token ${apiKey}`
-      },
-      body: JSON.stringify({
-        pickup_latitude: pickupLat || restaurant?.shadowfaxStoreLocation?.latitude || 28.6139,
-        pickup_longitude: pickupLng || restaurant?.shadowfaxStoreLocation?.longitude || 77.2090,
-        drop_latitude: deliveryLat,
-        drop_longitude: deliveryLng,
-        drop_pincode: pincode
-      })
-    });
-
-    const data = await response.json();
-    return {
-      serviceable: data.serviceable !== false,
-      estimatedDeliveryFee: data.delivery_fee || data.cost || 50,
-      estimatedMinutes: data.eta || 35,
-      raw: data
-    };
-  } catch (error) {
-    console.error('Shadowfax checkServiceability error:', error.message);
-    return {
-      serviceable: true,
-      estimatedDeliveryFee: 50,
-      estimatedMinutes: 35,
-      error: error.message
-    };
-  }
 };
 
 const buildSimulatedDispatch = (clientOrderId) => {
@@ -94,98 +35,177 @@ const buildSimulatedDispatch = (clientOrderId) => {
     riderName: 'Vikram Singh (Assigned Soon)',
     riderPhone: '+91 98765 00000',
     deliveryFee: 45,
-    message: 'Simulated dispatch successful (Sandbox mode). Switch Shadowfax to Production with a live API key in Cafe Settings to book real riders.',
+    message: 'Simulated dispatch successful (No live Shadowfax API key configured).',
   };
 };
 
+const cleanPhone = (raw = '', fallback = '9876543210') => {
+  const digits = String(raw).replace(/\D/g, '');
+  if (digits.length >= 10) return digits.slice(-10);
+  return fallback;
+};
+
 /**
- * 2. Dispatch / Create an On-Demand Delivery Order with Shadowfax
+ * 1. Check Serviceability between Crunch Republic pickup & customer delivery address
+ */
+const checkServiceability = async ({ pincode, restaurant }) => {
+  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'production';
+  const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
+  const baseUrl = getBaseUrl(env);
+
+  if (!apiKey) {
+    return {
+      serviceable: true,
+      simulated: true,
+      estimatedDeliveryFee: 49,
+      estimatedMinutes: 30,
+      message: 'Shadowfax simulated response (Add API Key in Cafe Settings to connect live).',
+    };
+  }
+
+  try {
+    const targetPincode = pincode || restaurant?.shadowfaxStoreLocation?.pincode || '201301';
+    const response = await fetch(
+      `${baseUrl}/api/v1/clients/serviceability/?service=flash&pincodes=${encodeURIComponent(targetPincode)}`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Token ${apiKey.trim()}`,
+        },
+      }
+    );
+
+    const data = await response.json();
+    return {
+      serviceable: response.ok && data?.message !== 'Failure',
+      estimatedDeliveryFee: 49,
+      estimatedMinutes: 35,
+      raw: data,
+    };
+  } catch (error) {
+    console.error('Shadowfax checkServiceability error:', error.message);
+    return {
+      serviceable: true,
+      estimatedDeliveryFee: 49,
+      estimatedMinutes: 35,
+      error: error.message,
+    };
+  }
+};
+
+/**
+ * 2. Dispatch / Create an On-Demand Delivery Order with Shadowfax Live API
  */
 const createDeliveryOrder = async (order, restaurant) => {
-  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'sandbox';
+  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'production';
   const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
   const baseUrl = getBaseUrl(env);
 
   const pickup = restaurant?.shadowfaxStoreLocation || {};
   const clientOrderId = `CR-${order._id.toString().slice(-6).toUpperCase()}-${Date.now().toString().slice(-4)}`;
 
-  // In sandbox mode (or when no API key is configured), simulate dispatch because flash-staging.shadowfax.in is offline
-  if (!apiKey || env !== 'production') {
+  if (!apiKey) {
     return buildSimulatedDispatch(clientOrderId);
   }
+
+  const orderTotal = Number(order.grandTotal || order.subtotal || 100);
+  const isPaid = order.paymentStatus === 'paid';
+  const storeCode = process.env.SHADOWFAX_CLIENT_ID || 'CRUNCH_REP_001';
 
   const payload = {
     order_details: {
       client_order_id: clientOrderId,
-      order_value: order.grandTotal || order.subtotal || 100,
-      paid: order.paymentStatus === 'paid',
-      payment_mode: order.paymentStatus === 'paid' ? 'Prepaid' : 'COD'
+      customer_order_id: clientOrderId,
+      product_value: orderTotal,
+      total_amount: orderTotal,
+      payment_mode: isPaid ? 'Prepaid' : 'COD',
+      cod_amount: isPaid ? 0 : orderTotal,
+      order_service: 'regular',
     },
     pickup_details: {
       name: restaurant.name || 'Crunch Republic',
-      contact_number: pickup.contactNumber || restaurant.contactNumber || '+91 98765 43210',
-      address_line_1: pickup.address || restaurant.address || 'Main Cafe Street, Near City Center',
-      city: pickup.city || 'Delhi',
-      state: pickup.state || 'Delhi',
-      pincode: pickup.pincode || '110001',
-      latitude: pickup.latitude || 28.6139,
-      longitude: pickup.longitude || 77.2090
+      contact: cleanPhone(pickup.contactNumber || restaurant.contactNumber),
+      address_line_1: pickup.address || restaurant.address || 'Main Cafe Street, Noida',
+      city: pickup.city || 'Noida',
+      state: pickup.state || 'Uttar Pradesh',
+      pincode: String(pickup.pincode || '201301'),
+      latitude: pickup.latitude || 28.5355,
+      longitude: pickup.longitude || 77.3910,
+      unique_code: storeCode,
     },
-    delivery_details: {
-      name: order.customerName,
-      contact_number: order.customerMobile,
-      address_line_1: order.deliveryDetails?.address || order.deliveryAddress || 'Customer Address',
-      landmark: order.deliveryDetails?.landmark || order.deskNumber || '',
-      city: order.deliveryDetails?.city || pickup.city || 'Delhi',
-      pincode: order.deliveryDetails?.pincode || pickup.pincode || '110001',
-      latitude: order.deliveryDetails?.latitude || undefined,
-      longitude: order.deliveryDetails?.longitude || undefined
+    customer_details: {
+      name: order.customerName || 'Customer',
+      contact: cleanPhone(order.customerMobile),
+      address_line_1: order.deliveryDetails?.address || order.deliveryAddress || 'Customer Delivery Address',
+      address_line_2: order.deliveryDetails?.landmark || order.deskNumber || '',
+      city: order.deliveryDetails?.city || pickup.city || 'Noida',
+      state: pickup.state || 'Uttar Pradesh',
+      pincode: String(order.deliveryDetails?.pincode || pickup.pincode || '201301'),
+      ...(order.deliveryDetails?.latitude ? { latitude: order.deliveryDetails.latitude } : {}),
+      ...(order.deliveryDetails?.longitude ? { longitude: order.deliveryDetails.longitude } : {}),
     },
-    order_items: (order.items || []).map(item => ({
+    product_details: (order.items || []).map((item) => ({
       name: item.name,
       price: item.price,
-      quantity: item.quantity
-    }))
+      quantity: item.quantity,
+    })),
   };
 
   try {
-    const response = await fetch(`${baseUrl}/api/v3/orders/`, {
+    const response = await fetch(`${baseUrl}/api/v3/clients/orders/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Token ${apiKey}`
+        Authorization: `Token ${apiKey.trim()}`,
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
 
     const data = await response.json();
-    console.log('Shadowfax order create response:', data);
+    console.log('Shadowfax order create response:', JSON.stringify(data));
 
-    if (response.ok && (data.sfx_order_id || data.order_id || data.success)) {
-      const sfxOrderId = data.sfx_order_id || data.order_id || data.data?.sfx_order_id;
+    const sfxOrderId =
+      data?.data?.sfx_order_id ||
+      data?.sfx_order_id ||
+      data?.data?.order_id ||
+      data?.order_id;
+
+    const isSuccess =
+      response.ok &&
+      data?.message !== 'Failure' &&
+      Boolean(sfxOrderId || data?.message === 'Success' || data?.success);
+
+    if (isSuccess) {
+      const resolvedId = sfxOrderId || clientOrderId;
       return {
         success: true,
-        sfxOrderId,
+        sfxOrderId: resolvedId,
         clientOrderId,
-        status: mapShadowfaxStatus(data.status || 'allocating'),
-        trackingUrl: data.tracking_url || `https://flash.shadowfax.in/track/${sfxOrderId}`,
-        riderName: data.rider_name || '',
-        riderPhone: data.rider_contact || '',
-        deliveryFee: data.delivery_fee || 50,
-        raw: data
-      };
-    } else {
-      return {
-        success: false,
-        message: data.message || data.error || 'Failed to dispatch order with Shadowfax',
-        raw: data
+        status: mapShadowfaxStatus(data?.data?.status || data?.status || 'allocating'),
+        trackingUrl: data?.data?.tracking_url || data?.tracking_url || `https://flash.shadowfax.in/track/${resolvedId}`,
+        riderName: data?.data?.rider_name || data?.rider_name || 'Assigning Shadowfax Rider...',
+        riderPhone: data?.data?.rider_contact || data?.rider_contact || '',
+        deliveryFee: data?.data?.delivery_fee || data?.delivery_fee || 49,
+        raw: data,
       };
     }
+
+    const errDetails =
+      typeof data?.errors === 'string'
+        ? data.errors
+        : data?.errors
+          ? JSON.stringify(data.errors)
+          : '';
+    return {
+      success: false,
+      message: [data?.message, errDetails, data?.detail].filter(Boolean).join(': ') || 'Shadowfax rejected the dispatch request',
+      raw: data,
+    };
   } catch (error) {
     console.error('Shadowfax createDeliveryOrder network error:', error.message, error.cause?.code || '');
     return {
       success: false,
-      message: `Shadowfax network error (${error.cause?.code || error.message}). Check Shadowfax API key & environment in Cafe Settings.`
+      message: `Shadowfax connection error (${error.cause?.code || error.message})`,
     };
   }
 };
@@ -194,11 +214,11 @@ const createDeliveryOrder = async (order, restaurant) => {
  * 3. Fetch latest Shadowfax Order Tracking & Rider Info
  */
 const getDeliveryStatus = async (sfxOrderId, restaurant) => {
-  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'sandbox';
+  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'production';
   const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
   const baseUrl = getBaseUrl(env);
 
-  if (!apiKey || env !== 'production' || sfxOrderId.startsWith('SFX-MOCK-')) {
+  if (!apiKey || sfxOrderId.startsWith('SFX-MOCK-')) {
     return {
       success: true,
       simulated: true,
@@ -207,37 +227,38 @@ const getDeliveryStatus = async (sfxOrderId, restaurant) => {
       riderName: 'Vikram Singh (Shadowfax Rider)',
       riderPhone: '+91 98765 43210',
       trackingUrl: `https://flash.shadowfax.in/track/${sfxOrderId}`,
-      estimatedDeliveryTime: new Date(Date.now() + 25 * 60 * 1000)
+      estimatedDeliveryTime: new Date(Date.now() + 25 * 60 * 1000),
     };
   }
 
   try {
-    const response = await fetch(`${baseUrl}/api/v3/orders/${sfxOrderId}/`, {
+    const response = await fetch(`${baseUrl}/api/v3/clients/orders/${encodeURIComponent(sfxOrderId)}/`, {
       method: 'GET',
       headers: {
-        'Authorization': `Token ${apiKey}`
-      }
+        Authorization: `Token ${apiKey.trim()}`,
+      },
     });
 
     const data = await response.json();
-    if (response.ok) {
+    if (response.ok && data?.message !== 'Failure') {
+      const info = data?.data || data;
       return {
         success: true,
         sfxOrderId,
-        status: mapShadowfaxStatus(data.status),
-        riderName: data.rider_name || data.delivery_executive?.name || '',
-        riderPhone: data.rider_contact || data.delivery_executive?.phone || '',
-        riderLatitude: data.rider_latitude || data.delivery_executive?.latitude,
-        riderLongitude: data.rider_longitude || data.delivery_executive?.longitude,
-        trackingUrl: data.tracking_url || `https://flash.shadowfax.in/track/${sfxOrderId}`,
-        raw: data
-      };
-    } else {
-      return {
-        success: false,
-        message: data.message || 'Unable to fetch Shadowfax tracking details'
+        status: mapShadowfaxStatus(info.status),
+        riderName: info.rider_name || info.delivery_executive?.name || '',
+        riderPhone: info.rider_contact || info.delivery_executive?.phone || '',
+        riderLatitude: info.rider_latitude || info.delivery_executive?.latitude,
+        riderLongitude: info.rider_longitude || info.delivery_executive?.longitude,
+        trackingUrl: info.tracking_url || `https://flash.shadowfax.in/track/${sfxOrderId}`,
+        raw: data,
       };
     }
+
+    return {
+      success: false,
+      message: data?.message || 'Unable to fetch Shadowfax tracking details',
+    };
   } catch (error) {
     return { success: false, message: error.message };
   }
@@ -246,36 +267,36 @@ const getDeliveryStatus = async (sfxOrderId, restaurant) => {
 /**
  * 4. Cancel Shadowfax Delivery
  */
-const cancelDeliveryOrder = async (sfxOrderId, reason = 'Customer cancelled', restaurant) => {
-  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'sandbox';
+const cancelDeliveryOrder = async (sfxOrderId, reason = 'Cancelled by restaurant', restaurant) => {
+  const env = restaurant?.shadowfaxEnvironment || process.env.SHADOWFAX_ENV || 'production';
   const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
   const baseUrl = getBaseUrl(env);
 
-  if (!apiKey || env !== 'production' || sfxOrderId.startsWith('SFX-MOCK-')) {
+  if (!apiKey || sfxOrderId.startsWith('SFX-MOCK-')) {
     return {
       success: true,
       simulated: true,
       sfxOrderId,
       status: 'cancelled',
-      message: 'Shadowfax order cancelled successfully (Simulated).'
+      message: 'Shadowfax order cancelled successfully (Simulated).',
     };
   }
 
   try {
-    const response = await fetch(`${baseUrl}/api/v3/orders/${sfxOrderId}/cancel/`, {
+    const response = await fetch(`${baseUrl}/api/v3/clients/orders/${encodeURIComponent(sfxOrderId)}/cancel/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Token ${apiKey}`
+        Authorization: `Token ${apiKey.trim()}`,
       },
-      body: JSON.stringify({ reason })
+      body: JSON.stringify({ reason }),
     });
 
     const data = await response.json();
     return {
-      success: response.ok,
+      success: response.ok && data?.message !== 'Failure',
       status: 'cancelled',
-      message: data.message || 'Shadowfax delivery cancelled successfully'
+      message: data?.message || 'Shadowfax delivery cancelled successfully',
     };
   } catch (error) {
     return { success: false, message: error.message };
@@ -287,5 +308,5 @@ module.exports = {
   checkServiceability,
   createDeliveryOrder,
   getDeliveryStatus,
-  cancelDeliveryOrder
+  cancelDeliveryOrder,
 };
