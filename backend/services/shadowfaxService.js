@@ -150,10 +150,12 @@ const createDeliveryOrder = async (order, restaurant) => {
       ...(order.deliveryDetails?.latitude ? { latitude: order.deliveryDetails.latitude } : {}),
       ...(order.deliveryDetails?.longitude ? { longitude: order.deliveryDetails.longitude } : {}),
     },
-    product_details: (order.items || []).map((item) => ({
-      name: item.name,
-      price: item.price,
-      quantity: item.quantity,
+    product_details: (order.items || []).map((item, idx) => ({
+      sku_name: item.name || 'Food Item',
+      sku_id: String(item.dish?._id || item.dish || `ITEM-${idx + 1}`),
+      price: Number(item.price || 0),
+      quantity: Number(item.quantity || 1),
+      hsn_code: restaurant.sacCode || '996331',
     })),
   };
 
