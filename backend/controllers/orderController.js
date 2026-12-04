@@ -6,6 +6,27 @@ const Offer = require('../models/Offer');
 const jwt = require('jsonwebtoken');
 const QRCode = require('qrcode');
 
+const FREE_DELIVERY_THRESHOLD = 249;
+const DELIVERY_CHARGE = 49;
+
+/**
+ * Computes GST-inclusive billing (5% GST is already included in menu prices)
+ * and applies ₹49 delivery fee for delivery/corporate orders below ₹249.
+ */
+const computeInclusiveBilling = (subtotal, discount = 0, orderType = 'dine_in', explicitDeliveryFee = null) => {
+  const taxableAmount = Math.max(0, Number(subtotal || 0) - Number(discount || 0));
+  const baseAmount = Number((taxableAmount / 1.05).toFixed(2));
+  const taxAmount = Number((taxableAmount - baseAmount).toFixed(2));
+  const cgst = Number((taxAmount / 2).toFixed(2));
+  const sgst = Number((taxAmount - cgst).toFixed(2));
+  const isDelivery = orderType === 'delivery' || orderType === 'company_delivery';
+  const deliveryFee = explicitDeliveryFee !== null
+    ? Number(explicitDeliveryFee)
+    : (isDelivery && taxableAmount > 0 && taxableAmount < FREE_DELIVERY_THRESHOLD ? DELIVERY_CHARGE : 0);
+  const grandTotal = Number((taxableAmount + deliveryFee).toFixed(2));
+  return { taxableAmount, baseAmount, taxAmount, cgst, sgst, deliveryFee, grandTotal };
+};
+
 // @desc    Place a new order (Public for customer menu scanning QR)
 // @route   POST /api/orders
 // @desc    Place a new order (Public for customer menu scanning QR)
@@ -188,9 +209,7 @@ const createOrder = async (req, res) => {
       }
     }
 
-    const taxableAmount = Math.max(0, subtotal - discount);
-    const taxAmount = Number((taxableAmount * 0.05).toFixed(2));
-    const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
+    const { deliveryFee, grandTotal } = computeInclusiveBilling(subtotal, discount, orderType);
 
     const assignedTable = orderType === 'company_delivery' 
       ? (companyName + (deskNumber ? ` [Desk: ${deskNumber}]` : ''))
@@ -236,6 +255,7 @@ const createOrder = async (req, res) => {
       subtotal,
       discount,
       couponCode: appliedCoupon,
+      deliveryFee,
       grandTotal,
       status: 'pending',
       paymentMethod: finalPaymentMethod,
@@ -572,9 +592,13 @@ const getOrderInvoice = async (req, res) => {
     }
 
     const restaurant = await Restaurant.findOne({ owner: order.restaurant });
-    const taxableAmount = Math.max(0, (order.subtotal || 0) - (order.discount || 0));
-    const taxAmount = Number((taxableAmount * 0.05).toFixed(2));
-    const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
+    const billing = computeInclusiveBilling(
+      order.subtotal || 0,
+      order.discount || 0,
+      order.orderType,
+      order.deliveryFee ?? 0
+    );
+    const grandTotal = order.grandTotal ?? billing.grandTotal;
 
     // Generate UPI string and QR code:
     // Format: upi://pay?pa=<upiId>&pn=<name>&am=<amount>&tn=<note>&cu=INR
@@ -603,9 +627,10 @@ const getOrderInvoice = async (req, res) => {
         billing: {
           subtotal: order.subtotal,
           discount: order.discount || 0,
-          cgst: Number((taxAmount / 2).toFixed(2)),
-          sgst: Number((taxAmount / 2).toFixed(2)),
-          taxAmount,
+          deliveryFee: billing.deliveryFee,
+          cgst: billing.cgst,
+          sgst: billing.sgst,
+          taxAmount: billing.taxAmount,
           grandTotal,
         },
         upiQrCodeUrl,
@@ -670,8 +695,8 @@ const requestTableBill = async (req, res) => {
     );
 
     const subtotal = orders.reduce((sum, o) => sum + (o.subtotal || 0), 0);
-    const taxAmount = Number((subtotal * 0.05).toFixed(2));
-    const grandTotal = Number((subtotal + taxAmount).toFixed(2));
+    const totalDiscount = orders.reduce((sum, o) => sum + (o.discount || 0), 0);
+    const { taxAmount, grandTotal } = computeInclusiveBilling(subtotal, totalDiscount, 'dine_in', 0);
 
     // Emit live bill request notification to owner's dashboard
     const io = req.app.get('socketio');
@@ -754,9 +779,7 @@ const getTableInvoice = async (req, res) => {
     const consolidatedItems = Object.values(itemMap);
     const subtotal = consolidatedItems.reduce((sum, i) => sum + i.total, 0);
     const totalDiscount = orders.reduce((sum, o) => sum + (o.discount || 0), 0);
-    const taxableAmount = Math.max(0, subtotal - totalDiscount);
-    const taxAmount = Number((taxableAmount * 0.05).toFixed(2));
-    const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
+    const { cgst, sgst, taxAmount, grandTotal } = computeInclusiveBilling(subtotal, totalDiscount, 'dine_in', 0);
 
     const allPaid = orders.every((o) => o.paymentStatus === 'paid');
     const paymentMethod = orders[0]?.paymentMethod || 'cash';
@@ -793,8 +816,9 @@ const getTableInvoice = async (req, res) => {
         items: consolidatedItems,
         subtotal,
         discount: totalDiscount,
-        cgst: Number((taxAmount / 2).toFixed(2)),
-        sgst: Number((taxAmount / 2).toFixed(2)),
+        deliveryFee: 0,
+        cgst,
+        sgst,
         taxAmount,
         grandTotal,
         isPaid: allPaid,
@@ -868,9 +892,7 @@ const createPosOrder = async (req, res) => {
     }
 
     const discountAmount = Number(discount) || 0;
-    const taxableAmount = Math.max(0, subtotal - discountAmount);
-    const taxAmount = Number((taxableAmount * 0.05).toFixed(2));
-    const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
+    const { grandTotal } = computeInclusiveBilling(subtotal, discountAmount, orderType, 0);
     const tokenNumber = await generateDailyToken(ownerId, orderType === 'counter' ? 'C' : 'T');
 
     const order = await Order.create({
@@ -885,6 +907,7 @@ const createPosOrder = async (req, res) => {
       items: orderItems,
       subtotal,
       discount: discountAmount,
+      deliveryFee: 0,
       grandTotal,
       status: 'accepted',
       paymentMethod,

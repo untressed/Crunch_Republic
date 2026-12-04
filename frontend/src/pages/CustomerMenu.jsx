@@ -714,8 +714,9 @@ const CustomerMenu = () => {
   const cartSubtotal = cart.reduce((sum, item) => sum + getCartItemPrice(item) * item.quantity, 0);
   const couponDiscount = appliedCoupon ? Number(appliedCoupon.discount || 0) : 0;
   const taxableAmount = Math.max(0, cartSubtotal - couponDiscount);
-  const cartTax = Number((taxableAmount * 0.05).toFixed(2));
-  const cartGrandTotal = Number((taxableAmount + cartTax).toFixed(2));
+  const deliveryFee = isOnlineDelivery && taxableAmount > 0 && taxableAmount < 249 ? 49 : 0;
+  const cartTax = Number((taxableAmount - taxableAmount / 1.05).toFixed(2));
+  const cartGrandTotal = Number((taxableAmount + deliveryFee).toFixed(2));
 
   // Live status badge for table orders
   const getStatusBadge = (status) => {
@@ -975,6 +976,7 @@ const CustomerMenu = () => {
             items: json.data.order.items,
             subtotal: json.data.billing.subtotal,
             discount: json.data.billing.discount || 0,
+            deliveryFee: json.data.billing.deliveryFee || 0,
             cgst: json.data.billing.cgst,
             sgst: json.data.billing.sgst,
             taxAmount: json.data.billing.taxAmount,
@@ -1875,7 +1877,7 @@ const CustomerMenu = () => {
                     <div className="flex justify-between items-center border-t border-slate-100 pt-2 text-xs">
                       <div className="flex items-center gap-1.5">
                         <span className="text-slate-500 font-bold">Round Total:</span>
-                        <span className="text-brand-600 font-black">₹{((ord.subtotal || 0) * 1.05).toFixed(2)}</span>
+                        <span className="text-brand-600 font-black">₹{(ord.grandTotal ?? Math.max(0, (ord.subtotal || 0) - (ord.discount || 0))).toFixed(2)}</span>
                       </div>
                       <button
                         onClick={() => handleOpenInvoice(ord._id)}
@@ -1905,7 +1907,7 @@ const CustomerMenu = () => {
                       <span className="font-bold">₹{tableBill.subtotal?.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-slate-500 text-[11px]">
-                      <span>CGST + SGST (5%)</span>
+                      <span>CGST + SGST (5% Incl.)</span>
                       <span className="font-bold">₹{tableBill.taxAmount?.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-slate-900 border-t border-slate-200 pt-2 text-sm font-black">
@@ -2203,9 +2205,26 @@ const CustomerMenu = () => {
                 </div>
               )}
               <div className="flex justify-between text-slate-500">
-                <span>Estimated GST (5%)</span>
+                <span>GST (5% Included)</span>
                 <span>₹{cartTax.toFixed(2)}</span>
               </div>
+              {isOnlineDelivery && (
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Delivery Charge</span>
+                    {deliveryFee > 0 ? (
+                      <span className="font-bold text-slate-800">₹{deliveryFee.toFixed(2)}</span>
+                    ) : (
+                      <span className="font-black text-emerald-600">FREE</span>
+                    )}
+                  </div>
+                  {deliveryFee > 0 && (
+                    <span className="text-[10px] font-semibold text-amber-600">
+                      Add ₹{Math.ceil(249 - taxableAmount)} more for FREE delivery (Min ₹249)
+                    </span>
+                  )}
+                </div>
+              )}
               <div className="flex justify-between text-slate-900 font-black text-sm pt-1 border-t border-slate-100">
                 <span>Order Total</span>
                 <span className="text-brand-600">₹{cartGrandTotal.toFixed(2)}</span>

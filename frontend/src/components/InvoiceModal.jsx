@@ -35,6 +35,7 @@ const InvoiceModal = ({
     items = [],
     subtotal = 0,
     discount = 0,
+    deliveryFee = 0,
     cgst = 0,
     sgst = 0,
     taxAmount = 0,
@@ -323,13 +324,18 @@ const InvoiceModal = ({
               <span>-₹${discount.toFixed(2)}</span>
             </div>` : ''}
             <div class="calc-line">
-              <span>CGST (2.5%):</span>
+              <span>CGST (2.5% Incl.):</span>
               <span>₹${(cgst || taxAmount / 2).toFixed(2)}</span>
             </div>
             <div class="calc-line">
-              <span>SGST (2.5%):</span>
+              <span>SGST (2.5% Incl.):</span>
               <span>₹${(sgst || taxAmount / 2).toFixed(2)}</span>
             </div>
+            ${deliveryFee > 0 ? `
+            <div class="calc-line" style="font-weight: 700; color: #0f172a;">
+              <span>Delivery Charges:</span>
+              <span>₹${Number(deliveryFee).toFixed(2)}</span>
+            </div>` : ''}
             <div class="calc-total">
               <span>GRAND TOTAL:</span>
               <span>₹${grandTotal.toFixed(2)}</span>
@@ -529,13 +535,19 @@ const InvoiceModal = ({
                 </div>
               )}
               <div className="flex justify-between text-slate-500 text-[11px]">
-                <span>CGST (2.5%):</span>
+                <span>CGST (2.5% Incl.):</span>
                 <span>₹{(cgst || taxAmount / 2).toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-slate-500 text-[11px]">
-                <span>SGST (2.5%):</span>
+                <span>SGST (2.5% Incl.):</span>
                 <span>₹{(sgst || taxAmount / 2).toFixed(2)}</span>
               </div>
+              {deliveryFee > 0 && (
+                <div className="flex justify-between text-slate-700 font-bold text-[11px]">
+                  <span>Delivery Charges:</span>
+                  <span>₹{Number(deliveryFee).toFixed(2)}</span>
+                </div>
+              )}
               <div className="border-t-2 border-slate-900 pt-2 flex justify-between items-center text-sm font-black text-slate-900">
                 <span className="uppercase tracking-wider">Grand Total:</span>
                 <span className="text-brand-600 text-lg">₹{grandTotal.toFixed(2)}</span>

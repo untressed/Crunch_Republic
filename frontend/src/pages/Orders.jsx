@@ -243,6 +243,7 @@ const Orders = () => {
           items: json.data.order.items,
           subtotal: json.data.billing.subtotal,
           discount: json.data.billing.discount || 0,
+          deliveryFee: json.data.billing.deliveryFee || 0,
           cgst: json.data.billing.cgst,
           sgst: json.data.billing.sgst,
           taxAmount: json.data.billing.taxAmount,
@@ -324,7 +325,7 @@ const Orders = () => {
   const renderOrderCard = (order) => {
     const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
     const taxable = Math.max(0, (order.subtotal || 0) - (order.discount || 0));
-    const grandTotal = Number((taxable * 1.05).toFixed(2));
+    const grandTotal = Number((order.grandTotal ?? (taxable + (order.deliveryFee || 0))).toFixed(2));
     const isPaid = order.paymentStatus === 'paid';
     const isCorporate = order.orderType === 'company_delivery';
     const isDirectDelivery = order.orderType === 'delivery';
@@ -886,7 +887,7 @@ const Orders = () => {
                     filteredOrders.map((order) => {
                       const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
                       const taxable = Math.max(0, (order.subtotal || 0) - (order.discount || 0));
-                      const grandTotal = (taxable * 1.05).toFixed(2);
+                      const grandTotal = Number((order.grandTotal ?? (taxable + (order.deliveryFee || 0))).toFixed(2)).toFixed(2);
                       const isPaid = order.paymentStatus === 'paid';
 
                       return (
@@ -1192,15 +1193,22 @@ const Orders = () => {
                     </tr>
                   )}
                   <tr className="bg-slate-50/80 font-bold">
-                    <td className="py-1.5 pl-4 text-slate-500">GST (5%)</td>
+                    <td className="py-1.5 pl-4 text-slate-500">GST (5% Included)</td>
                     <td></td>
-                    <td className="py-1.5 text-right pr-4">₹{(Math.max(0, (selectedOrder.subtotal || 0) - (selectedOrder.discount || 0)) * 0.05).toFixed(2)}</td>
+                    <td className="py-1.5 text-right pr-4">₹{(Math.max(0, (selectedOrder.subtotal || 0) - (selectedOrder.discount || 0)) - Math.max(0, (selectedOrder.subtotal || 0) - (selectedOrder.discount || 0)) / 1.05).toFixed(2)}</td>
                   </tr>
+                  {(selectedOrder.deliveryFee || 0) > 0 && (
+                    <tr className="bg-slate-50/80 font-bold">
+                      <td className="py-1.5 pl-4 text-slate-600">Delivery Charge</td>
+                      <td></td>
+                      <td className="py-1.5 text-right pr-4">₹{Number(selectedOrder.deliveryFee).toFixed(2)}</td>
+                    </tr>
+                  )}
                   <tr className="bg-slate-100 font-black text-sm">
                     <td className="py-2.5 pl-4 uppercase text-slate-800">Grand Total</td>
                     <td></td>
                     <td className="py-2.5 text-right pr-4 text-brand-600">
-                      ₹{(Math.max(0, (selectedOrder.subtotal || 0) - (selectedOrder.discount || 0)) * 1.05).toFixed(2)}
+                      ₹{Number(selectedOrder.grandTotal ?? (Math.max(0, (selectedOrder.subtotal || 0) - (selectedOrder.discount || 0)) + (selectedOrder.deliveryFee || 0))).toFixed(2)}
                     </td>
                   </tr>
                 </tbody>

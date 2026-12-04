@@ -121,10 +121,14 @@ const OrderSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    deliveryFee: {
+      type: Number,
+      default: 0,
+    },
     grandTotal: {
       type: Number,
       default: function () {
-        return Math.max(0, (this.subtotal || 0) - (this.discount || 0));
+        return Math.max(0, (this.subtotal || 0) - (this.discount || 0)) + (this.deliveryFee || 0);
       },
     },
     status: {

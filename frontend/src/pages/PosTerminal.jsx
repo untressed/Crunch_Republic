@@ -168,8 +168,8 @@ const PosTerminal = () => {
   }, [subtotal, discount, discountType]);
 
   const taxableAmount = Math.max(0, subtotal - calculatedDiscount);
-  const gstTax = Number((taxableAmount * 0.05).toFixed(2));
-  const grandTotal = Number((taxableAmount + gstTax).toFixed(2));
+  const gstTax = Number((taxableAmount - taxableAmount / 1.05).toFixed(2));
+  const grandTotal = Number(taxableAmount.toFixed(2));
 
   // Cash change calculation
   const changeDue = useMemo(() => {
@@ -239,6 +239,7 @@ const PosTerminal = () => {
           items: json.data.order.items,
           subtotal: json.data.billing.subtotal,
           discount: json.data.billing.discount || 0,
+          deliveryFee: json.data.billing.deliveryFee || 0,
           cgst: json.data.billing.cgst,
           sgst: json.data.billing.sgst,
           taxAmount: json.data.billing.taxAmount,
@@ -817,7 +818,7 @@ const PosTerminal = () => {
                         </div>
                       )}
                       <div className="flex justify-between text-slate-500">
-                        <span>GST (5% CGST+SGST):</span>
+                        <span>GST (5% Included):</span>
                         <span className="font-mono">₹{gstTax.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between items-baseline pt-1.5 border-t border-slate-200 text-slate-900 font-bold">
