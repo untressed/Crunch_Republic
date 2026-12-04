@@ -82,6 +82,22 @@ const checkServiceability = async ({ pickupLat, pickupLng, deliveryLat, delivery
   }
 };
 
+const buildSimulatedDispatch = (clientOrderId) => {
+  const fakeSfxId = `SFX-MOCK-${Date.now().toString().slice(-6)}`;
+  return {
+    success: true,
+    simulated: true,
+    sfxOrderId: fakeSfxId,
+    clientOrderId,
+    status: 'allocating',
+    trackingUrl: `https://flash.shadowfax.in/track/${fakeSfxId}`,
+    riderName: 'Vikram Singh (Assigned Soon)',
+    riderPhone: '+91 98765 00000',
+    deliveryFee: 45,
+    message: 'Simulated dispatch successful (Sandbox mode). Switch Shadowfax to Production with a live API key in Cafe Settings to book real riders.',
+  };
+};
+
 /**
  * 2. Dispatch / Create an On-Demand Delivery Order with Shadowfax
  */
@@ -93,21 +109,9 @@ const createDeliveryOrder = async (order, restaurant) => {
   const pickup = restaurant?.shadowfaxStoreLocation || {};
   const clientOrderId = `CR-${order._id.toString().slice(-6).toUpperCase()}-${Date.now().toString().slice(-4)}`;
 
-  // If in sandbox mode without active credentials, simulate successful dispatch
-  if (!apiKey) {
-    const fakeSfxId = `SFX-MOCK-${Date.now().toString().slice(-6)}`;
-    return {
-      success: true,
-      simulated: true,
-      sfxOrderId: fakeSfxId,
-      clientOrderId,
-      status: 'allocating',
-      trackingUrl: `https://flash-staging.shadowfax.in/track/${fakeSfxId}`,
-      riderName: 'Vikram Singh (Assigned Soon)',
-      riderPhone: '+91 98765 00000',
-      deliveryFee: 45,
-      message: 'Simulated dispatch successful. Add your Shadowfax API Token in Profile to call live riders.'
-    };
+  // In sandbox mode (or when no API key is configured), simulate dispatch because flash-staging.shadowfax.in is offline
+  if (!apiKey || env !== 'production') {
+    return buildSimulatedDispatch(clientOrderId);
   }
 
   const payload = {
@@ -178,10 +182,10 @@ const createDeliveryOrder = async (order, restaurant) => {
       };
     }
   } catch (error) {
-    console.error('Shadowfax createDeliveryOrder network error:', error.message);
+    console.error('Shadowfax createDeliveryOrder network error:', error.message, error.cause?.code || '');
     return {
       success: false,
-      message: error.message
+      message: `Shadowfax network error (${error.cause?.code || error.message}). Check Shadowfax API key & environment in Cafe Settings.`
     };
   }
 };
@@ -194,7 +198,7 @@ const getDeliveryStatus = async (sfxOrderId, restaurant) => {
   const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
   const baseUrl = getBaseUrl(env);
 
-  if (!apiKey || sfxOrderId.startsWith('SFX-MOCK-')) {
+  if (!apiKey || env !== 'production' || sfxOrderId.startsWith('SFX-MOCK-')) {
     return {
       success: true,
       simulated: true,
@@ -202,7 +206,7 @@ const getDeliveryStatus = async (sfxOrderId, restaurant) => {
       status: 'assigned',
       riderName: 'Vikram Singh (Shadowfax Rider)',
       riderPhone: '+91 98765 43210',
-      trackingUrl: `https://flash-staging.shadowfax.in/track/${sfxOrderId}`,
+      trackingUrl: `https://flash.shadowfax.in/track/${sfxOrderId}`,
       estimatedDeliveryTime: new Date(Date.now() + 25 * 60 * 1000)
     };
   }
@@ -247,7 +251,7 @@ const cancelDeliveryOrder = async (sfxOrderId, reason = 'Customer cancelled', re
   const apiKey = restaurant?.shadowfaxApiKey || process.env.SHADOWFAX_API_KEY;
   const baseUrl = getBaseUrl(env);
 
-  if (!apiKey || sfxOrderId.startsWith('SFX-MOCK-')) {
+  if (!apiKey || env !== 'production' || sfxOrderId.startsWith('SFX-MOCK-')) {
     return {
       success: true,
       simulated: true,
