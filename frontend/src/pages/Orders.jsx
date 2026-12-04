@@ -34,7 +34,7 @@ import {
 
 const Orders = () => {
   const { token } = useAuth();
-  const { socket } = useSocket();
+  const { socket, acknowledgeAlert } = useSocket();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -107,7 +107,7 @@ const Orders = () => {
   useEffect(() => {
     if (socket) {
       socket.on('new_order', (newOrder) => {
-        setOrders((prev) => [newOrder, ...prev]);
+        setOrders((prev) => (prev.some((o) => o._id === newOrder._id) ? prev : [newOrder, ...prev]));
       });
 
       socket.on('order_status_updated', (updatedOrder) => {
@@ -185,6 +185,7 @@ const Orders = () => {
       });
       const data = await response.json();
       if (data.success) {
+        acknowledgeAlert(orderId);
         setOrders(prev => prev.map(o => o._id === orderId ? { ...o, status: newStatus } : o));
         if (selectedOrder?._id === orderId) {
           setSelectedOrder(prev => ({ ...prev, status: newStatus }));

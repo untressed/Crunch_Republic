@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 import { 
   DollarSign, 
   ShoppingBag, 
@@ -15,6 +16,7 @@ import {
 
 const Dashboard = () => {
   const { token, restaurant } = useAuth();
+  const { socket } = useSocket();
   const [orders, setOrders] = useState([]);
   const [dishesCount, setDishesCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -51,11 +53,32 @@ const Dashboard = () => {
     }
   }, [token]);
 
+  useEffect(() => {
+    if (!socket) return;
+
+    const onNewOrder = (newOrder) => {
+      setOrders((prev) => (prev.some((o) => o._id === newOrder._id) ? prev : [newOrder, ...prev]));
+    };
+    const onOrderUpdated = (updatedOrder) => {
+      setOrders((prev) => prev.map((o) => (o._id === updatedOrder._id ? updatedOrder : o)));
+    };
+
+    socket.on('new_order', onNewOrder);
+    socket.on('order_status_updated', onOrderUpdated);
+    socket.on('order_payment_updated', onOrderUpdated);
+
+    return () => {
+      socket.off('new_order', onNewOrder);
+      socket.off('order_status_updated', onOrderUpdated);
+      socket.off('order_payment_updated', onOrderUpdated);
+    };
+  }, [socket]);
+
   // Calculations
   const paidOrders = orders.filter(o => o.paymentStatus === 'paid');
   const pendingPaymentOrders = orders.filter(o => o.paymentStatus !== 'paid');
-  const totalRevenue = paidOrders.reduce((acc, curr) => acc + (curr.subtotal * 1.05), 0);
-  const pendingRevenue = pendingPaymentOrders.reduce((acc, curr) => acc + (curr.subtotal * 1.05), 0);
+  const totalRevenue = paidOrders.reduce((acc, curr) => acc + Number(curr.grandTotal ?? (curr.subtotal * 1.05)), 0);
+  const pendingRevenue = pendingPaymentOrders.reduce((acc, curr) => acc + Number(curr.grandTotal ?? (curr.subtotal * 1.05)), 0);
   const tableCount = restaurant?.tables?.length || 0;
 
   // KPI cards metrics mapping
