@@ -135,7 +135,10 @@ const createDeliveryOrder = async (order, restaurant) => {
       order_service: 'regular',
     },
     pickup_details: storeDetails,
-    return_details: storeDetails,
+    return_details: {
+      ...storeDetails,
+      return_type: 'origin',
+    },
     customer_details: {
       name: order.customerName || 'Customer',
       contact: cleanPhone(order.customerMobile),
