@@ -112,6 +112,18 @@ const createDeliveryOrder = async (order, restaurant) => {
   const isPaid = order.paymentStatus === 'paid';
   const storeCode = process.env.SHADOWFAX_CLIENT_ID || 'CRUNCH_REP_001';
 
+  const storeDetails = {
+    name: restaurant.name || 'Crunch Republic',
+    contact: cleanPhone(pickup.contactNumber || restaurant.contactNumber),
+    address_line_1: pickup.address || restaurant.address || 'Main Cafe Street, Noida',
+    city: pickup.city || 'Noida',
+    state: pickup.state || 'Uttar Pradesh',
+    pincode: String(pickup.pincode || '201301'),
+    latitude: pickup.latitude || 28.5355,
+    longitude: pickup.longitude || 77.3910,
+    unique_code: storeCode,
+  };
+
   const payload = {
     order_details: {
       client_order_id: clientOrderId,
@@ -122,17 +134,8 @@ const createDeliveryOrder = async (order, restaurant) => {
       cod_amount: isPaid ? 0 : orderTotal,
       order_service: 'regular',
     },
-    pickup_details: {
-      name: restaurant.name || 'Crunch Republic',
-      contact: cleanPhone(pickup.contactNumber || restaurant.contactNumber),
-      address_line_1: pickup.address || restaurant.address || 'Main Cafe Street, Noida',
-      city: pickup.city || 'Noida',
-      state: pickup.state || 'Uttar Pradesh',
-      pincode: String(pickup.pincode || '201301'),
-      latitude: pickup.latitude || 28.5355,
-      longitude: pickup.longitude || 77.3910,
-      unique_code: storeCode,
-    },
+    pickup_details: storeDetails,
+    return_details: storeDetails,
     customer_details: {
       name: order.customerName || 'Customer',
       contact: cleanPhone(order.customerMobile),
