@@ -17,7 +17,7 @@ const OFFLINE_BOARD_PRICES = {
   'schezwan rice (veg)': 129,
   'schezwan rice (egg)': 149,
   'schezwan rice (non-veg)': 179,
-  'street style fried rice (veg)': 89,
+  'street style fried rice (veg)': 99,
   'street style fried rice (egg)': 129,
   'street style fried rice (non-veg)': 149,
 
