@@ -136,6 +136,7 @@ export const dishPhotoMap = {
   'korean bbq chicken': '/assets/dishes/korean_bbq_chicken.webp',
   'fried chicken tenders': '/assets/dishes/chicken_tenders.webp',
   'thai chicken popcorn': '/assets/dishes/thai_chicken_popcorn.webp',
+  'chicken lollipop (4 pcs)': '/assets/dishes/chicken_lollipop.webp',
 
   // 5. DUMPLINGS
   'veg dumplings (momos)': '/assets/dishes/veg_dumplings.webp',
@@ -153,12 +154,22 @@ export const dishPhotoMap = {
 
   // 7. ROLLS
   'chaap / paneer tandoori roll': '/assets/dishes/chaap_paneer_roll.webp',
+  'chap roll': '/assets/dishes/chaap_paneer_roll.webp',
+  'paneer roll': '/assets/dishes/chaap_paneer_roll.webp',
+  'veg roll': '/assets/dishes/spring_roll.webp',
+  'egg roll': '/assets/dishes/chicken_roll.webp',
+  'egg chicken roll': '/assets/dishes/chicken_roll.webp',
+  'chicken roll': '/assets/dishes/chicken_roll.webp',
+  'chicken tikka roll': '/assets/dishes/chicken_roll.webp',
+  'chicken kabab roll': '/assets/dishes/chicken_roll.webp',
+  'mutton kabab roll': '/assets/dishes/chicken_roll.webp',
   'cheese cigar roll': '/assets/dishes/cheese_cigar_roll.webp',
   'spring roll': '/assets/dishes/spring_roll.webp',
 
-  // 8. KEBABS
+  // 8. KEBABS & FISH
   'chicken seekh kebab': '/assets/dishes/chicken_seekh_kebab.webp',
   'mutton seekh kebab': '/assets/dishes/mutton_seekh_kebab.webp',
+  'fish fry (4 pcs)': '/assets/dishes/fish_fry.webp',
 
   // 9. SOUPS
   'sweet corn soup': '/assets/dishes/sweet_corn_soup.webp',
