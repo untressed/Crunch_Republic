@@ -83,7 +83,7 @@ const createOrder = async (req, res) => {
             });
           }
         } else {
-          if (decoded.tableNumber && decoded.tableNumber !== tableNumber) {
+          if (decoded.tableNumber && decoded.tableNumber !== 'Shop Table' && decoded.tableNumber !== tableNumber) {
             return res.status(403).json({
               success: false,
               message: `Security Warning: Tampering detected. QR code is for ${decoded.tableNumber}, but order was submitted for ${tableNumber}.`,
@@ -432,7 +432,7 @@ const getTableOrders = async (req, res) => {
     if (tableToken) {
       try {
         const decoded = jwt.verify(tableToken, process.env.JWT_SECRET || 'supersecretjwtkeyforrestaurantqrmenusaas');
-        if (decoded.restaurantId !== restaurantId || decoded.tableNumber !== tableNumber) {
+        if (decoded.restaurantId !== restaurantId || (decoded.tableNumber !== 'Shop Table' && decoded.tableNumber !== tableNumber)) {
           return res.status(403).json({ success: false, message: 'Unauthorized table access.' });
         }
       } catch (e) {
@@ -655,7 +655,7 @@ const requestTableBill = async (req, res) => {
     if (tableToken) {
       try {
         const decoded = jwt.verify(tableToken, process.env.JWT_SECRET || 'supersecretjwtkeyforrestaurantqrmenusaas');
-        if (decoded.restaurantId !== restaurantId || decoded.tableNumber !== tableNumber) {
+        if (decoded.restaurantId !== restaurantId || (decoded.tableNumber !== 'Shop Table' && decoded.tableNumber !== tableNumber)) {
           return res.status(403).json({ success: false, message: 'Unauthorized table access.' });
         }
       } catch (e) {

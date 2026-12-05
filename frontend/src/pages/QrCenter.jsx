@@ -25,7 +25,9 @@ import {
   Edit3,
   Copy,
   Check,
-  Eye
+  Eye,
+  Store,
+  Bike
 } from 'lucide-react';
 
 // Client-side Canvas utility to composite official Crunch Republic logo right in the center of QR code
@@ -307,79 +309,124 @@ const CorporateCompanyCard = ({
   );
 };
 
-// Full A4 Food-Brand Corporate QR Poster (Nano Banana Illustrated Food Canvas + Brand Logo + Company Name + QR + Categories + Single CTA Line)
+// Full A4 Food-Brand Corporate QR Poster (Logo + Company Name + QR + Food Aesthetic Showcase + Single CTA Line)
 const CorporateA4Poster = ({ company, qrUrl }) => {
   const companyName = company?.name || company?.title || '';
 
-  const menuCategories = [
-    'Burgers',
-    'Fries',
-    'Noodles',
-    'Wraps',
-    'Corn Dogs',
-    'Shakes & Coffee',
+  const cartoonCategories = [
+    { label: 'Burgers', img: '/assets/dishes/burger.svg' },
+    { label: 'Fries', img: '/assets/dishes/fries.svg' },
+    { label: 'Corn Dogs', img: '/assets/dishes/corndog.svg' },
+    { label: 'Wraps', img: '/assets/dishes/wrap.svg' },
+    { label: 'Pasta & Noodles', img: '/assets/dishes/pasta.svg' },
+    { label: 'Shakes & Coffee', img: '/assets/dishes/shake.svg' },
+  ];
+
+  const signaturePhotos = [
+    { label: 'Special Burger', img: '/assets/dishes/burger_veg.webp' },
+    { label: 'Animal Fries', img: '/assets/dishes/fries_animal.webp' },
+    { label: 'Hakka Noodles', img: '/assets/dishes/noodles_hakka_veg.webp' },
+    { label: 'Cold Coffee', img: '/assets/dishes/mocktail_cold_coffee.webp' },
   ];
 
   return (
     <div
-      className="w-[660px] h-[880px] shrink-0 mx-auto my-auto relative overflow-hidden rounded-[28px] shadow-2xl print:shadow-none select-none bg-[#991B1B]"
+      className="w-[660px] max-w-full h-[960px] mx-auto my-auto flex flex-col justify-between items-center p-8 border-[5px] border-[#121214] rounded-[36px] bg-gradient-to-b from-[#FFFDF7] via-white to-[#FFF8EB] text-slate-950 font-sans text-center shadow-none box-border relative overflow-hidden"
       style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
     >
-      {/* Nano Banana Illustrated Food-Brand Poster Canvas */}
+      {/* Top Corner Aesthetic Dish Cartoons */}
       <img
-        src="/assets/corporate-poster-bg.jpg"
+        src="/assets/dishes/burger.svg"
         alt=""
-        className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+        className="w-16 h-16 object-contain absolute top-5 left-6 opacity-90 -rotate-12 pointer-events-none"
+      />
+      <img
+        src="/assets/dishes/fries.svg"
+        alt=""
+        className="w-14 h-14 object-contain absolute top-24 left-12 opacity-75 rotate-6 pointer-events-none"
+      />
+      <img
+        src="/assets/dishes/coffee.svg"
+        alt=""
+        className="w-16 h-16 object-contain absolute top-5 right-6 opacity-90 rotate-12 pointer-events-none"
+      />
+      <img
+        src="/assets/dishes/corndog.svg"
+        alt=""
+        className="w-14 h-14 object-contain absolute top-24 right-12 opacity-75 -rotate-6 pointer-events-none"
       />
 
-      {/* Safe Central Cream Arch Overlay (Aligned cleanly inside the inner golden arch frame) */}
-      <div className="absolute left-[18%] right-[18%] top-[10%] bottom-[35%] flex flex-col items-center justify-evenly text-center z-10 px-3">
-        {/* 1. Official Brand Logo (No extra tagline) */}
-        <div className="flex flex-col items-center">
-          <CrunchLogo
-            variant="crest"
-            isDark={false}
-            size="md"
-            color="#B91C1C"
-            showTagline={false}
-            markClassName="w-16 h-16 mb-0.5"
+      {/* 1. Brand Logo Only (No extra tagline) */}
+      <div className="flex flex-col items-center w-full relative z-10 pt-1">
+        <CrunchLogo
+          variant="crest"
+          isDark={false}
+          size="lg"
+          color="#B91C1C"
+          showTagline={false}
+          markClassName="w-20 h-20 mb-1"
+        />
+      </div>
+
+      {/* 2. Clean Company Name Only */}
+      <div className="w-full max-w-md py-2 px-6 rounded-2xl bg-white/90 border-2 border-amber-400/70 shadow-xs relative z-10">
+        <h2 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight leading-tight">
+          {companyName}
+        </h2>
+      </div>
+
+      {/* 3. High-Resolution Branded QR Code */}
+      <div className="w-[310px] h-[310px] p-4 border-[3px] border-[#B91C1C]/25 rounded-3xl bg-white flex items-center justify-center shadow-sm relative z-10">
+        {qrUrl ? (
+          <img
+            src={qrUrl}
+            alt={companyName}
+            className="w-full h-full object-contain"
           />
-        </div>
+        ) : (
+          <div className="text-xs text-slate-400 font-bold uppercase">QR Code Loading...</div>
+        )}
+      </div>
 
-        {/* 2. Company Name Only */}
-        <div className="w-full max-w-[330px] py-1.5 px-5 rounded-full bg-white/95 border-2 border-amber-400/80 shadow-xs">
-          <h2 className="text-2xl font-black text-slate-950 tracking-tight leading-tight truncate">
-            {companyName}
-          </h2>
-        </div>
-
-        {/* 3. High-Resolution Branded QR Code */}
-        <div className="w-[226px] h-[226px] p-3 border-[3px] border-[#B91C1C]/25 rounded-3xl bg-white flex items-center justify-center shadow-md">
-          {qrUrl ? (
-            <img
-              src={qrUrl}
-              alt={companyName}
-              className="w-full h-full object-contain"
-            />
-          ) : (
-            <div className="text-xs text-slate-400 font-bold uppercase">QR Code Loading...</div>
-          )}
-        </div>
-
-        {/* 4. Menu Categories Pills (Food Brand Identity) */}
-        <div className="flex flex-wrap items-center justify-center gap-1 max-w-[355px]">
-          {menuCategories.map((cat) => (
-            <span
-              key={cat}
-              className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-300/80 text-[9.5px] font-black uppercase tracking-wide text-[#78350F]"
+      {/* 4. Aesthetic Food Showcase (Categories, Dish Cartoons & Signature Dish Photos) */}
+      <div className="w-full space-y-3 relative z-10 px-2">
+        {/* Dish Cartoons + Categories Strip */}
+        <div className="grid grid-cols-6 gap-2">
+          {cartoonCategories.map((cat) => (
+            <div
+              key={cat.label}
+              className="flex flex-col items-center justify-center p-2 rounded-2xl bg-amber-50/70 border border-amber-200/80"
             >
-              {cat}
-            </span>
+              <img src={cat.img} alt={cat.label} className="w-10 h-10 object-contain" />
+              <span className="text-[9px] font-black uppercase tracking-tight text-slate-800 mt-1 leading-tight">
+                {cat.label}
+              </span>
+            </div>
           ))}
         </div>
 
-        {/* 5. Single CTA Line Only */}
-        <div className="bg-[#B91C1C] text-white rounded-full px-7 py-2.5 text-xs sm:text-sm font-black tracking-[0.12em] uppercase shadow-md border-2 border-amber-300">
+        {/* Real Signature Food Photos Strip */}
+        <div className="grid grid-cols-4 gap-3 pt-1">
+          {signaturePhotos.map((dish) => (
+            <div key={dish.label} className="flex flex-col items-center gap-1">
+              <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-amber-400/70 shadow-xs bg-slate-100">
+                <img
+                  src={dish.img}
+                  alt={dish.label}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="text-[9.5px] font-extrabold text-slate-700 leading-tight">
+                {dish.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 5. Single CTA Line Only */}
+      <div className="w-full flex justify-center relative z-10 pb-1">
+        <div className="bg-[#B91C1C] text-white rounded-full px-10 py-3.5 text-sm sm:text-base font-black tracking-widest uppercase shadow-md inline-block border-2 border-amber-300">
           Scan to order at your location
         </div>
       </div>
@@ -393,12 +440,15 @@ const QrCenter = () => {
   // Active Tab: 'dine_in' | 'corporate'
   const [activeTab, setActiveTab] = useState('dine_in');
 
-  // Tables State
+  // Tables & Single Shop/Online QR State
   const [tables, setTables] = useState([]);
   const [newTable, setNewTable] = useState('');
-  const [selectedTable, setSelectedTable] = useState('');
+  const [selectedTable, setSelectedTable] = useState('Shop Table');
   const [tableQrData, setTableQrData] = useState(null);
   const [tableLogoQrUrl, setTableLogoQrUrl] = useState('');
+  const [onlineQrData, setOnlineQrData] = useState(null);
+  const [onlineLogoQrUrl, setOnlineLogoQrUrl] = useState('');
+  const [onlineQrLoading, setOnlineQrLoading] = useState(false);
 
   // Companies State
   const [companies, setCompanies] = useState([]);
@@ -482,12 +532,32 @@ const QrCenter = () => {
     }
   };
 
-  // Generate Dine-In Table QR when selectedTable changes
+  // Generate Single Shop/Table QR & Single Online Order QR when on Shop & Online tab
   useEffect(() => {
-    if (activeTab === 'dine_in' && selectedTable) {
-      generateTableQR(selectedTable);
+    if (activeTab === 'dine_in') {
+      generateTableQR('Shop Table');
+      generateOnlineQR();
     }
-  }, [selectedTable, activeTab]);
+  }, [activeTab]);
+
+  const generateOnlineQR = async () => {
+    setOnlineQrLoading(true);
+    try {
+      const response = await fetch('/api/restaurant/qr?orderType=delivery', {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (data.success) {
+        setOnlineQrData(data.data);
+        const brandedUrl = await embedCrunchRepublicLogo(data.data.qrCodeUrl, 'CR');
+        setOnlineLogoQrUrl(brandedUrl);
+      }
+    } catch (error) {
+      console.error('Online QR error:', error);
+    } finally {
+      setOnlineQrLoading(false);
+    }
+  };
 
   // Generate Company QR when selectedCompany changes
   useEffect(() => {
@@ -678,14 +748,8 @@ const QrCenter = () => {
     }
   };
 
-  // Download Current QR Image
-  const handleDownload = () => {
-    const isDineIn = activeTab === 'dine_in';
-    const targetUrl = isDineIn ? tableLogoQrUrl : companyLogoQrUrl;
-    const filename = isDineIn 
-      ? `Crunch_Republic_QR_${selectedTable.replace(/\s+/g, '_')}.png`
-      : `Crunch_Republic_QR_${selectedCompany?.name.replace(/\s+/g, '_')}.png`;
-
+  // Download Any Branded QR Image
+  const handleDownloadQr = (targetUrl, filename) => {
     if (!targetUrl) return;
     const link = document.createElement('a');
     link.href = targetUrl;
@@ -693,6 +757,29 @@ const QrCenter = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const handleDownload = () => {
+    const isDineIn = activeTab === 'dine_in';
+    const targetUrl = isDineIn ? tableLogoQrUrl : companyLogoQrUrl;
+    const filename = isDineIn
+      ? 'Crunch_Republic_Shop_QR.png'
+      : `Crunch_Republic_QR_${selectedCompany?.name.replace(/\s+/g, '_')}.png`;
+    handleDownloadQr(targetUrl, filename);
+  };
+
+  const handlePrintOnlineQr = () => {
+    if (!onlineLogoQrUrl) return;
+    setBatchItems([]);
+    setPrintMode('single-table');
+    setSinglePrintData({
+      type: 'table',
+      table: 'Scan to Order Online (20% OFF)',
+      qrUrl: onlineLogoQrUrl,
+    });
+    setTimeout(() => {
+      window.print();
+    }, 150);
   };
 
   // Print Single Tent Card for a specific Table
@@ -927,12 +1014,12 @@ const QrCenter = () => {
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <UtensilsCrossed className="w-4 h-4" />
-                <span>Dine-In Tables</span>
+                <QrCode className="w-4 h-4" />
+                <span>Shop & Online QRs</span>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                   activeTab === 'dine_in' ? 'bg-brand-50 text-brand-600' : 'bg-slate-200 text-slate-600'
                 }`}>
-                  {tables.length}
+                  2
                 </span>
               </button>
 
@@ -954,18 +1041,18 @@ const QrCenter = () => {
               </button>
             </div>
 
-            {/* Batch Print Button */}
+            {/* Batch / Shop Print Button */}
             <button
-              onClick={handleBatchPrint}
-              disabled={batchLoading || (activeTab === 'dine_in' ? tables.length === 0 : companies.length === 0)}
+              onClick={() => (activeTab === 'dine_in' ? handlePrintSingleTable('Shop Table') : handleBatchPrint())}
+              disabled={batchLoading || (activeTab === 'dine_in' ? !tableLogoQrUrl : companies.length === 0)}
               className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all shrink-0"
             >
               {batchLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />}
               <span>
-                {batchLoading 
-                  ? 'Generating Batch...' 
-                  : activeTab === 'dine_in' 
-                    ? `Print All ${tables.length} Table Tents` 
+                {batchLoading
+                  ? 'Generating Batch...'
+                  : activeTab === 'dine_in'
+                    ? 'Print Shop QR Tent'
                     : `Print All ${companies.length} Office Posters`}
               </span>
             </button>
@@ -973,169 +1060,142 @@ const QrCenter = () => {
 
 
 
-          {/* ===================== TAB 1: DINE-IN TABLES ===================== */}
+          {/* ===================== TAB 1: SINGLE SHOP QR + SINGLE ONLINE QR ===================== */}
           {activeTab === 'dine_in' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              
-              {/* Tables Left Column (7 cols) */}
-              <div className="lg:col-span-7 space-y-6">
-                <div className="surface-card p-6 space-y-6">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <Layers className="w-4.5 h-4.5 text-brand-600" />
-                      <div>
-                        <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-tight">Active Floor Tables</h3>
-                        <p className="text-[11px] text-slate-400 font-medium">Click any table to preview its centered-logo QR and print</p>
-                      </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Card 1: Single Offline Shop / Table QR */}
+              <div className="surface-card p-6 flex flex-col gap-5 text-center border-t-4 border-t-brand-600">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4 text-left">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600 shrink-0">
+                      <Store className="w-4.5 h-4.5" />
                     </div>
-                    <span className="px-2.5 py-1 bg-slate-100 text-slate-700 font-bold text-xs rounded-lg">
-                      {tables.length} Total
-                    </span>
-                  </div>
-
-                  {/* Add New Table Input */}
-                  <div className="flex gap-3">
-                    <input
-                      type="text"
-                      value={newTable}
-                      onChange={(e) => setNewTable(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleAddTable()}
-                      placeholder="e.g. Table 11 or Garden Table 2"
-                      className="flex-1 px-4 py-2.5 surface-input text-xs"
-                    />
-                    <button
-                      onClick={handleAddTable}
-                      className="px-5 bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-1.5 shadow-sm shrink-0"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Add Table</span>
-                    </button>
-                  </div>
-
-                  {/* Tables Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {tables.map((t) => {
-                      const isSelected = selectedTable === t;
-                      return (
-                        <div
-                          key={t}
-                          onClick={() => setSelectedTable(t)}
-                          className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
-                            isSelected
-                              ? 'bg-brand-50/80 border-brand-300 shadow-sm ring-2 ring-brand-500/20'
-                              : 'bg-white border-slate-200/80 hover:bg-slate-50 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
-                              isSelected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'
-                            }`}>
-                              <QrCode className="w-3.5 h-3.5" />
-                            </div>
-                            <span className={`text-xs font-bold truncate ${isSelected ? 'text-brand-900' : 'text-slate-700'}`}>
-                              {t}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handlePrintSingleTable(t);
-                              }}
-                              title={`Print single tent card for ${t}`}
-                              className="text-slate-400 hover:text-brand-600 p-1 rounded-lg transition-colors"
-                            >
-                              <Printer className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (window.confirm(`Delete ${t}?`)) handleRemoveTable(t);
-                              }}
-                              className="text-slate-300 hover:text-rose-500 p-1 rounded-lg transition-colors"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Table Preview Right Column (5 cols) */}
-              <div className="lg:col-span-5 space-y-6">
-                <div className="surface-card p-6 flex flex-col gap-5 text-center">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                    <div className="flex items-center gap-2">
-                      <QrCode className="w-4.5 h-4.5 text-brand-600" />
+                    <div>
                       <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-tight">
-                        {selectedTable} QR Code
+                        Single Shop / Table QR (Offline)
                       </h3>
+                      <p className="text-[11px] text-slate-400 font-medium">
+                        1 unified QR for all tables & counter takeaway
+                      </p>
                     </div>
-                    <span className="px-2 py-0.5 bg-brand-50 text-brand-700 text-[10px] font-extrabold rounded-md uppercase border border-brand-100">
-                      Crunch Republic Logo
-                    </span>
                   </div>
+                  <span className="px-2.5 py-1 bg-brand-50 text-brand-700 text-[10px] font-extrabold rounded-md uppercase border border-brand-100 shrink-0">
+                    Offline Menu
+                  </span>
+                </div>
 
-                  {/* QR Canvas Box with Embedded Logo */}
-                  <div className="w-full aspect-square max-w-[240px] mx-auto rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col items-center justify-center relative shadow-sm">
-                    {qrLoading ? (
-                      <div className="flex flex-col items-center gap-2 text-slate-400">
-                        <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
-                        <span className="text-[10px] font-bold">Compositing Logo QR...</span>
-                      </div>
-                    ) : tableLogoQrUrl ? (
-                      <img 
-                        src={tableLogoQrUrl} 
-                        alt={`${selectedTable} Branded QR`} 
-                        className="w-full h-full object-contain"
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center gap-2 text-slate-400 select-none">
-                        <QrCode className="w-10 h-10 stroke-[1.2]" />
-                        <span className="text-[10px] font-bold uppercase">Select a table</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Table details & destination */}
-                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-left space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Target Table</span>
-                      <span className="text-xs font-black text-brand-600">{selectedTable}</span>
+                <div className="w-full aspect-square max-w-[240px] mx-auto rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col items-center justify-center relative shadow-sm">
+                  {qrLoading ? (
+                    <div className="flex flex-col items-center gap-2 text-slate-400">
+                      <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
+                      <span className="text-[10px] font-bold">Generating Shop QR...</span>
                     </div>
-                    <p className="text-[10px] font-mono text-slate-400 truncate" title={tableQrData?.targetUrl}>
-                      {tableQrData?.targetUrl || 'Generating secure link...'}
-                    </p>
-                  </div>
+                  ) : tableLogoQrUrl ? (
+                    <img
+                      src={tableLogoQrUrl}
+                      alt="Crunch Republic Shop QR"
+                      className="w-full h-full object-contain"
+                    />
+                  ) : null}
+                </div>
 
-                  {/* Actions */}
-                  <div className="grid grid-cols-2 gap-3 pt-1">
-                    <button
-                      onClick={handleDownload}
-                      disabled={!tableLogoQrUrl}
-                      className="py-2.5 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-700 border border-slate-200 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Download PNG</span>
-                    </button>
-
-                    <button
-                      onClick={() => handlePrintSingleTable(selectedTable)}
-                      disabled={!tableLogoQrUrl || qrLoading}
-                      className="py-2.5 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md shadow-brand-500/20"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>Print Tent Card</span>
-                    </button>
+                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-left space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Pricing & Flow</span>
+                    <span className="text-[11px] font-black text-brand-600">Offline Board • Dine-In / Takeaway</span>
                   </div>
+                  <p className="text-[10px] font-mono text-slate-400 truncate" title={tableQrData?.targetUrl}>
+                    {tableQrData?.targetUrl || 'Generating secure link...'}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <button
+                    onClick={() => handleDownloadQr(tableLogoQrUrl, 'Crunch_Republic_Shop_QR.png')}
+                    disabled={!tableLogoQrUrl}
+                    className="py-2.5 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-700 border border-slate-200 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download PNG</span>
+                  </button>
+
+                  <button
+                    onClick={() => handlePrintSingleTable('Shop Table')}
+                    disabled={!tableLogoQrUrl || qrLoading}
+                    className="py-2.5 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md shadow-brand-500/20"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print Shop QR</span>
+                  </button>
                 </div>
               </div>
 
+              {/* Card 2: Single Online Order QR */}
+              <div className="surface-card p-6 flex flex-col gap-5 text-center border-t-4 border-t-amber-500">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4 text-left">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+                      <Bike className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-tight">
+                        Online Delivery QR (Website)
+                      </h3>
+                      <p className="text-[11px] text-slate-400 font-medium">
+                        1 QR for home/office delivery with map & 20% OFF
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 bg-amber-50 text-amber-700 text-[10px] font-extrabold rounded-md uppercase border border-amber-200 shrink-0">
+                    20% OFF Online
+                  </span>
+                </div>
+
+                <div className="w-full aspect-square max-w-[240px] mx-auto rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col items-center justify-center relative shadow-sm">
+                  {onlineQrLoading ? (
+                    <div className="flex flex-col items-center gap-2 text-slate-400">
+                      <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
+                      <span className="text-[10px] font-bold">Generating Online QR...</span>
+                    </div>
+                  ) : onlineLogoQrUrl ? (
+                    <img
+                      src={onlineLogoQrUrl}
+                      alt="Crunch Republic Online Order QR"
+                      className="w-full h-full object-contain"
+                    />
+                  ) : null}
+                </div>
+
+                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-left space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Pricing & Flow</span>
+                    <span className="text-[11px] font-black text-amber-600">20% OFF • ₹49 Delivery (&lt;₹249)</span>
+                  </div>
+                  <p className="text-[10px] font-mono text-slate-400 truncate" title={onlineQrData?.targetUrl}>
+                    {onlineQrData?.targetUrl || 'https://menu.thecrunchrepublic.com/?type=delivery'}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <button
+                    onClick={() => handleDownloadQr(onlineLogoQrUrl, 'Crunch_Republic_Online_Delivery_QR.png')}
+                    disabled={!onlineLogoQrUrl}
+                    className="py-2.5 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-700 border border-slate-200 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download PNG</span>
+                  </button>
+
+                  <button
+                    onClick={handlePrintOnlineQr}
+                    disabled={!onlineLogoQrUrl || onlineQrLoading}
+                    className="py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print Online QR</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
@@ -1449,7 +1509,7 @@ const QrCenter = () => {
                 </button>
               </div>
             </div>
-            <div className="overflow-auto flex-1 flex justify-center py-2">
+            <div className="overflow-y-auto flex-1 flex justify-center py-2">
               <CorporateA4Poster company={previewPoster.company} qrUrl={previewPoster.qrUrl} />
             </div>
           </div>

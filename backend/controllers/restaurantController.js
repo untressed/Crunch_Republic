@@ -139,9 +139,7 @@ const generateTableQR = async (req, res) => {
     if (orderType === 'company_delivery' && !companyName) {
       return res.status(400).json({ success: false, message: 'Please provide a company name' });
     }
-    if (orderType === 'dine_in' && !tableNumber) {
-      return res.status(400).json({ success: false, message: 'Please provide a table number' });
-    }
+    const resolvedTable = orderType === 'dine_in' ? (tableNumber || 'Shop Table') : '';
 
     const restaurant = await Restaurant.findOne({ owner: req.user._id });
     if (!restaurant) {
@@ -155,8 +153,8 @@ const generateTableQR = async (req, res) => {
     };
     if (orderType === 'company_delivery') {
       tokenPayload.companyName = companyName;
-    } else {
-      tokenPayload.tableNumber = tableNumber;
+    } else if (orderType === 'dine_in') {
+      tokenPayload.tableNumber = resolvedTable;
     }
 
     const qrToken = jwt.sign(
@@ -175,8 +173,10 @@ const generateTableQR = async (req, res) => {
     let clientUrl = '';
     if (orderType === 'company_delivery') {
       clientUrl = `${menuOrigin}/?type=company_delivery&company=${encodeURIComponent(companyName)}&token=${qrToken}`;
+    } else if (orderType === 'delivery') {
+      clientUrl = `${menuOrigin}/?type=delivery`;
     } else {
-      clientUrl = `${menuOrigin}/?type=dine_in&table=${encodeURIComponent(tableNumber)}&tableToken=${qrToken}`;
+      clientUrl = `${menuOrigin}/?type=dine_in&table=${encodeURIComponent(resolvedTable)}&tableToken=${qrToken}`;
     }
 
     // Generate QR Code as a Data URL with High Error Correction (allows centered logo)
@@ -194,7 +194,7 @@ const generateTableQR = async (req, res) => {
       success: true,
       data: {
         orderType,
-        tableNumber: tableNumber || '',
+        tableNumber: resolvedTable || '',
         companyName: companyName || '',
         token: qrToken,
         targetUrl: clientUrl,

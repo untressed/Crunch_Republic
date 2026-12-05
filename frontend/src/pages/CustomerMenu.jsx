@@ -430,7 +430,8 @@ const CustomerMenu = () => {
           setTableNumber(`Company: ${verifyData.companyName || companyParam}`);
         } else {
           setIsCompanyDelivery(false);
-          setTableNumber(verifyData.table || tableParam);
+          const verifiedTable = verifyData.table || tableParam;
+          setTableNumber(verifiedTable === 'Shop Table' ? 'Table 1' : verifiedTable);
         }
 
         if (restData.success) {
@@ -2233,12 +2234,12 @@ const CustomerMenu = () => {
 
             {/* Checkout Form */}
             <form onSubmit={handlePlaceOrder} className="space-y-3 shrink-0 border-t border-slate-100 pt-3">
-              {/* Order Channel Selector (Dine-In when at table, or Delivery / Self-Pickup) */}
-              {!isCompanyDelivery && (
-                <div className="flex flex-col gap-1">
-                  <label className="text-[9px] font-bold uppercase text-slate-400">Order Channel</label>
-                  <div className={`grid ${tableParam && tokenParam ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5 p-1 bg-slate-100 rounded-xl`}>
-                    {tableParam && tokenParam && (
+              {/* Order Channel Selector: Shop QR shows Dine-In + Takeaway (Offline); Website/Online QR goes straight to Delivery (Online 20% OFF) */}
+              {!isCompanyDelivery && tableParam && tokenParam && (
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[9px] font-bold uppercase text-slate-400">At-Shop Order Type (Offline Menu)</label>
+                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
                       <button
                         type="button"
                         onClick={() => setSelectedChannel('dine_in')}
@@ -2249,28 +2250,40 @@ const CustomerMenu = () => {
                         <Utensils className="w-3 h-3" />
                         <span>Dine-In</span>
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setSelectedChannel('delivery')}
-                      className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1 transition-all ${
-                        selectedChannel === 'delivery' ? 'bg-white text-amber-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                      }`}
-                    >
-                      <Bike className="w-3 h-3 text-amber-500" />
-                      <span>Delivery</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedChannel('takeaway')}
-                      className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1 transition-all ${
-                        selectedChannel === 'takeaway' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                      }`}
-                    >
-                      <Clock className="w-3 h-3" />
-                      <span>Self-Pickup</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedChannel('takeaway')}
+                        className={`py-1.5 px-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1 transition-all ${
+                          selectedChannel === 'takeaway' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        <Clock className="w-3 h-3" />
+                        <span>Takeaway</span>
+                      </button>
+                    </div>
                   </div>
+
+                  {selectedChannel === 'dine_in' && tableParam === 'Shop Table' && (
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[9px] font-bold uppercase text-slate-400">Select Your Table</label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(restaurant?.tables?.length ? restaurant.tables.filter(t => !/takeaway|counter/i.test(t)) : ['Table 1', 'Table 2', 'Table 3', 'Table 4', 'Table 5']).map((tbl) => (
+                          <button
+                            key={tbl}
+                            type="button"
+                            onClick={() => setTableNumber(tbl)}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-black border transition-all ${
+                              tableNumber === tbl
+                                ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:border-brand-300'
+                            }`}
+                          >
+                            {tbl}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
