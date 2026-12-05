@@ -5,6 +5,7 @@ const Restaurant = require('../models/Restaurant');
 const Offer = require('../models/Offer');
 const jwt = require('jsonwebtoken');
 const QRCode = require('qrcode');
+const { upsertCustomerFromOrder } = require('./customerController');
 
 const FREE_DELIVERY_THRESHOLD = 249;
 const DELIVERY_CHARGE = 49;
@@ -265,6 +266,15 @@ const createOrder = async (req, res) => {
     });
 
     const populatedOrder = await Order.findById(order._id).populate('items.dish');
+
+    upsertCustomerFromOrder({
+      restaurantId: restaurant.owner,
+      name: customerName,
+      mobile: customerMobile,
+      amount: grandTotal,
+      channel: orderType,
+      address: resolvedDeliveryAddress,
+    }).catch((err) => console.warn('Customer CRM sync warn:', err.message));
 
     // Emit Real-Time Order Socket Event to Owner Room
     const io = req.app.get('socketio');
@@ -917,6 +927,14 @@ const createPosOrder = async (req, res) => {
     });
 
     const populatedOrder = await Order.findById(order._id).populate('items.dish');
+
+    upsertCustomerFromOrder({
+      restaurantId: ownerId,
+      name: customerName,
+      mobile: customerMobile,
+      amount: grandTotal,
+      channel: orderType,
+    }).catch((err) => console.warn('POS Customer CRM sync warn:', err.message));
 
     const io = req.app.get('socketio');
     if (io) {

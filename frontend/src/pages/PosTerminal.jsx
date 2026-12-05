@@ -24,6 +24,8 @@ import {
   Flame,
   Leaf,
   FileText,
+  MessageCircle,
+  Send
 } from 'lucide-react';
 
 const PosTerminal = () => {
@@ -49,11 +51,13 @@ const PosTerminal = () => {
   const [discount, setDiscount] = useState(0);
   const [discountType, setDiscountType] = useState('flat'); // 'flat' | 'percentage'
   const [cashTendered, setCashTendered] = useState('');
-  const [submittingMode, setSubmittingMode] = useState(null); // 'cash' | 'upi' | null
 
   // Actions state
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittingMode, setSubmittingMode] = useState(null); // 'cash' | 'upi' | null
   const [completedOrder, setCompletedOrder] = useState(null);
+  const [sharePhone, setSharePhone] = useState('');
+  const [shareSavedMsg, setShareSavedMsg] = useState('');
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [invoiceData, setInvoiceData] = useState(null);
 
@@ -219,6 +223,8 @@ const PosTerminal = () => {
       const createdOrder = json.data;
 
       if (!isUpi) {
+        setSharePhone((createdOrder.customerMobile || '').replace(/\D/g, '').slice(-10));
+        setShareSavedMsg('');
         setCompletedOrder(createdOrder);
         return;
       }
@@ -247,7 +253,10 @@ const PosTerminal = () => {
         });
         const verifyJson = await verifyRes.json();
         if (verifyJson.success) {
-          setCompletedOrder(verifyJson.data || { ...createdOrder, paymentStatus: 'paid', paymentMethod: 'online_cashfree' });
+          const verified = verifyJson.data || { ...createdOrder, paymentStatus: 'paid', paymentMethod: 'online_cashfree' };
+          setSharePhone((verified.customerMobile || '').replace(/\D/g, '').slice(-10));
+          setShareSavedMsg('');
+          setCompletedOrder(verified);
         } else {
           alert(verifyJson.message || 'Cashfree payment verification failed.');
         }
@@ -274,6 +283,46 @@ const PosTerminal = () => {
       setIsSubmitting(false);
       setSubmittingMode(null);
     }
+  };
+
+  // Share Online 20% OFF Order Link + Bill Summary via WhatsApp & save number to Customer CRM
+  const handleSendWhatsAppOnlineLink = async () => {
+    if (!completedOrder) return;
+    const digits = String(sharePhone || '').replace(/\D/g, '').slice(-10);
+    if (digits.length !== 10) {
+      alert('Please enter a valid 10-digit WhatsApp mobile number.');
+      return;
+    }
+
+    // Save customer phone to CRM database
+    try {
+      await fetch('/api/customers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: completedOrder.customerName || 'Guest',
+          phone: digits,
+          orderAmount: completedOrder.grandTotal || 0,
+          channel: completedOrder.orderType || 'counter',
+        }),
+      });
+      setShareSavedMsg('Saved to Customer DB & opened WhatsApp!');
+    } catch {
+      // Continue opening WhatsApp even if CRM background save fails
+    }
+
+    const msg = [
+      `Thank you for visiting *Crunch Republic*! 🍔☕`,
+      `Token: *${completedOrder.tokenNumber || '#' + completedOrder._id.slice(-4)}* • Bill Paid: *₹${completedOrder.grandTotal}*`,
+      ``,
+      `Order online next time & get *20% OFF* (Free delivery on ₹249+):`,
+      `👉 https://menu.thecrunchrepublic.com/?type=delivery`,
+    ].join('\n');
+
+    window.open(`https://wa.me/91${digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
   // Open invoice / thermal print modal matching Crunch Republic InvoiceModal schema
@@ -596,7 +645,7 @@ const PosTerminal = () => {
                   </p>
                 </div>
 
-                <div className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs space-y-2 text-left">
+                <div className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs space-y-1.5 text-left">
                   <div className="flex justify-between text-slate-600">
                     <span>Total Amount:</span>
                     <span className="font-bold text-slate-900 font-mono">₹{completedOrder.grandTotal}</span>
@@ -615,7 +664,38 @@ const PosTerminal = () => {
                   </div>
                 </div>
 
-                <div className="flex gap-2 w-full pt-2">
+                {/* Direct WhatsApp Online Order Link Share */}
+                <div className="w-full bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-left space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                      <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+                      Share Online 20% OFF Link on WhatsApp
+                    </span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      placeholder="10-digit WhatsApp No."
+                      value={sharePhone}
+                      onChange={(e) => setSharePhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-emerald-200 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSendWhatsAppOnlineLink}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer shrink-0"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>WhatsApp</span>
+                    </button>
+                  </div>
+                  {shareSavedMsg && (
+                    <p className="text-[10px] font-bold text-emerald-700">{shareSavedMsg}</p>
+                  )}
+                </div>
+
+                <div className="flex gap-2 w-full pt-1">
                   <button
                     type="button"
                     onClick={() => handlePrintReceipt(completedOrder._id)}

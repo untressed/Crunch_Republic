@@ -17,6 +17,7 @@ const QrCenter = lazy(() => import('./pages/QrCenter'));
 const Categories = lazy(() => import('./pages/Categories'));
 const Dishes = lazy(() => import('./pages/Dishes'));
 const Offers = lazy(() => import('./pages/Offers'));
+const Customers = lazy(() => import('./pages/Customers'));
 const Orders = lazy(() => import('./pages/Orders'));
 const PosTerminal = lazy(() => import('./pages/PosTerminal'));
 
@@ -230,6 +231,14 @@ const App = () => {
                     </ProtectedRoute>
                   }
                 />
+                <Route
+                  path="/customers"
+                  element={
+                    <ProtectedRoute>
+                      <Customers />
+                    </ProtectedRoute>
+                  }
+                />
 
                 {/* Catch-all redirect to admin root */}
                 <Route path="*" element={<Navigate to="/" replace />} />
@@ -359,6 +368,18 @@ const App = () => {
                       component={() => (
                         <ProtectedRoute>
                           <Offers />
+                        </ProtectedRoute>
+                      )}
+                    />
+                  }
+                />
+                <Route
+                  path="/customers"
+                  element={
+                    <AdminRedirectHandler
+                      component={() => (
+                        <ProtectedRoute>
+                          <Customers />
                         </ProtectedRoute>
                       )}
                     />

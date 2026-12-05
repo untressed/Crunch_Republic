@@ -11,6 +11,7 @@ import {
   QrCode, 
   Store, 
   ShoppingBag,
+  Users,
   LogOut 
 } from 'lucide-react';
 
@@ -25,6 +26,7 @@ const Sidebar = () => {
     { name: 'Categories', path: '/categories', icon: Tag },
     { name: 'Menu Items', path: '/dishes', icon: Utensils },
     { name: 'Offers & Promos', path: '/offers', icon: Ticket },
+    { name: 'Customers CRM', path: '/customers', icon: Users },
     { name: 'Table QRs', path: '/qr-center', icon: QrCode },
     { name: 'Cafe Settings', path: '/profile', icon: Store },
   ];

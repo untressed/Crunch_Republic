@@ -149,6 +149,7 @@ const dishRoutes = require('./routes/dishRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const offerRoutes = require('./routes/offerRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
+const customerRoutes = require('./routes/customerRoutes');
 
 // Mount Routes
 app.use('/api/auth', authRoutes);
@@ -158,6 +159,7 @@ app.use('/api/dishes', dishRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/offers', offerRoutes);
 app.use('/api/payment', paymentRoutes);
+app.use('/api/customers', customerRoutes);
 app.use('/api/delivery', require('./routes/deliveryRoutes'));
 
 
