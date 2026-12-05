@@ -65,14 +65,36 @@ const categoryEmojiMap = {
 };
 
 // High-Performance Memoized Dish Card to eliminate DOM reconciliation overhead
-const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp, isOnlineDelivery = false }) => {
+const DishCard = React.memo(({ dish, cartMap, onAdd, onRemove, isLcp, isOnlineDelivery = false }) => {
   const dishImg = getDishImage(dish);
-  const displayPrice = isOnlineDelivery
-    ? dish.price
-    : (dish.offlinePrice > 0 ? dish.offlinePrice : dish.price);
+  const variants = Array.isArray(dish.variants) ? dish.variants : [];
+  const hasVariants = variants.length > 0;
+  const defaultVariant = hasVariants
+    ? (variants.find((v) => v.label.toLowerCase() === 'full') || variants[variants.length - 1])
+    : null;
+  const [selectedVariantLabel, setSelectedVariantLabel] = useState(defaultVariant?.label || '');
+  const activeVariant = hasVariants
+    ? (variants.find((v) => v.label === selectedVariantLabel) || defaultVariant)
+    : null;
+
+  const cartKey = activeVariant ? `${dish._id}__${activeVariant.label}` : dish._id;
+  const qty = cartMap.get(cartKey) || 0;
+
+  const displayPrice = activeVariant
+    ? (isOnlineDelivery
+        ? activeVariant.price
+        : (activeVariant.offlinePrice > 0 ? activeVariant.offlinePrice : activeVariant.price))
+    : (isOnlineDelivery
+        ? dish.price
+        : (dish.offlinePrice > 0 ? dish.offlinePrice : dish.price));
+
+  const displayOriginalPrice = activeVariant
+    ? activeVariant.originalPrice
+    : dish.originalPrice;
+
   const showDiscount = isOnlineDelivery
-    ? dish.originalPrice > displayPrice
-    : (dish.isCombo && dish.originalPrice > displayPrice);
+    ? displayOriginalPrice > displayPrice
+    : (dish.isCombo && displayOriginalPrice > displayPrice);
 
   return (
     <div className="dish-card bg-white border border-slate-200/80 rounded-2xl p-3 shadow-xs hover:border-slate-300 transition-all flex justify-between gap-3 items-center">
@@ -106,14 +128,40 @@ const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp, isOnlineDelive
           {showDiscount && (
             <>
               <span className="text-[10px] text-slate-400 line-through font-semibold">
-                ₹{dish.originalPrice.toFixed(0)}
+                ₹{displayOriginalPrice.toFixed(0)}
               </span>
               <span className="text-[8.5px] font-black uppercase tracking-tight text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                {Math.round(((dish.originalPrice - displayPrice) / dish.originalPrice) * 100)}% OFF
+                {Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)}% OFF
               </span>
             </>
           )}
         </div>
+
+        {/* Half / Full / Dry / Gravy / Cup Variant Pills */}
+        {hasVariants && (
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {variants.map((v) => {
+              const isSelected = activeVariant?.label === v.label;
+              const vPrice = isOnlineDelivery
+                ? v.price
+                : (v.offlinePrice > 0 ? v.offlinePrice : v.price);
+              return (
+                <button
+                  key={v.label}
+                  type="button"
+                  onClick={() => setSelectedVariantLabel(v.label)}
+                  className={`px-2 py-0.5 rounded-md text-[9.5px] font-extrabold border transition-all ${
+                    isSelected
+                      ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-brand-300'
+                  }`}
+                >
+                  {v.label} • ₹{vPrice}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Combo Included Items breakdown */}
         {dish.isCombo && Array.isArray(dish.comboItems) && dish.comboItems.length > 0 && (
@@ -161,7 +209,7 @@ const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp, isOnlineDelive
         <div className="absolute -bottom-2 z-10 w-20">
           {qty === 0 ? (
             <button
-              onClick={() => onAdd(dish)}
+              onClick={() => onAdd(dish, activeVariant)}
               aria-label={`Add ${dish.name} to cart`}
               className="w-full py-1 bg-white hover:bg-brand-50 border border-brand-500 text-brand-600 rounded-lg text-[10px] font-black uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-1"
             >
@@ -171,7 +219,7 @@ const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp, isOnlineDelive
           ) : (
             <div className="w-full py-0.5 bg-brand-600 text-white rounded-lg flex items-center justify-between px-1 shadow-sm text-xs font-black">
               <button
-                onClick={() => onRemove(dish._id)}
+                onClick={() => onRemove(cartKey)}
                 aria-label={`Decrease quantity of ${dish.name}`}
                 className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded transition-colors text-white"
               >
@@ -179,7 +227,7 @@ const DishCard = React.memo(({ dish, qty, onAdd, onRemove, isLcp, isOnlineDelive
               </button>
               <span className="text-[11px] px-1">{qty}</span>
               <button
-                onClick={() => onAdd(dish)}
+                onClick={() => onAdd(dish, activeVariant)}
                 aria-label={`Increase quantity of ${dish.name}`}
                 className="w-5 h-5 flex items-center justify-center hover:bg-brand-700 rounded transition-colors text-white"
               >
@@ -239,7 +287,7 @@ const LazyCategory = ({ category, dishes, catIdx, cartMap, onAdd, onRemove, isFi
             <DishCard
               key={dish._id}
               dish={dish}
-              qty={cartMap.get(dish._id) || 0}
+              cartMap={cartMap}
               onAdd={onAdd}
               onRemove={onRemove}
               isLcp={catIdx === 0 && dishIdx < 2}
@@ -662,21 +710,36 @@ const CustomerMenu = () => {
   };
 
   // Cart operations (Memoized with useCallback for child component performance)
-  const addToCart = useCallback((dish) => {
+  const addToCart = useCallback((dish, variantObj = null) => {
+    const variantLabel = variantObj?.label || dish.variant || '';
+    const dishId = dish.dishId || dish._id;
+    const cartKey = variantLabel ? `${dishId}__${variantLabel}` : dishId;
+    const baseName = dish.baseName || dish.name;
+    const displayName = variantLabel && !baseName.endsWith(`(${variantLabel})`)
+      ? `${baseName} (${variantLabel})`
+      : baseName;
+    const onlinePrice = variantObj ? variantObj.price : dish.price;
+    const offlinePrice = variantObj
+      ? (variantObj.offlinePrice > 0 ? variantObj.offlinePrice : variantObj.price)
+      : (dish.offlinePrice > 0 ? dish.offlinePrice : dish.price);
+
     setCart((prev) => {
-      const existing = prev.find((item) => item.dishId === dish._id);
+      const existing = prev.find((item) => item.cartKey === cartKey);
       if (existing) {
         return prev.map((item) =>
-          item.dishId === dish._id ? { ...item, quantity: item.quantity + 1 } : item
+          item.cartKey === cartKey ? { ...item, quantity: item.quantity + 1 } : item
         );
       }
       return [
         ...prev,
         {
-          dishId: dish._id,
-          name: dish.name,
-          price: dish.price,
-          offlinePrice: dish.offlinePrice > 0 ? dish.offlinePrice : dish.price,
+          cartKey,
+          dishId,
+          variant: variantLabel,
+          baseName,
+          name: displayName,
+          price: onlinePrice,
+          offlinePrice,
           isVeg: dish.isVeg,
           image: dish.image,
           quantity: 1,
@@ -685,15 +748,15 @@ const CustomerMenu = () => {
     });
   }, []);
 
-  const removeFromCart = useCallback((dishId) => {
+  const removeFromCart = useCallback((cartKey) => {
     setCart((prev) => {
-      const existing = prev.find((item) => item.dishId === dishId);
+      const existing = prev.find((item) => item.cartKey === cartKey || item.dishId === cartKey);
       if (existing && existing.quantity > 1) {
         return prev.map((item) =>
-          item.dishId === dishId ? { ...item, quantity: item.quantity - 1 } : item
+          (item.cartKey === cartKey || item.dishId === cartKey) ? { ...item, quantity: item.quantity - 1 } : item
         );
       }
-      return prev.filter((item) => item.dishId !== dishId);
+      return prev.filter((item) => item.cartKey !== cartKey && item.dishId !== cartKey);
     });
   }, []);
 
@@ -701,7 +764,7 @@ const CustomerMenu = () => {
   const cartMap = useMemo(() => {
     const map = new Map();
     for (let i = 0; i < cart.length; i++) {
-      map.set(cart[i].dishId, cart[i].quantity);
+      map.set(cart[i].cartKey || cart[i].dishId, cart[i].quantity);
     }
     return map;
   }, [cart]);
@@ -835,7 +898,7 @@ const CustomerMenu = () => {
             latitude: deliveryCoords.latitude,
             longitude: deliveryCoords.longitude
           } : undefined,
-          items: cart.map((i) => ({ dish: i.dishId, quantity: i.quantity })),
+          items: cart.map((i) => ({ dish: i.dishId, variant: i.variant || '', quantity: i.quantity })),
         }),
       });
 
@@ -2079,7 +2142,7 @@ const CustomerMenu = () => {
             {/* Scrollable Items */}
             <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 divide-y divide-slate-100">
               {cart.map((item) => (
-                <div key={item.dishId} className="pt-2 first:pt-0 flex justify-between items-center text-xs font-semibold">
+                <div key={item.cartKey || item.dishId} className="pt-2 first:pt-0 flex justify-between items-center text-xs font-semibold">
                   <div className="flex flex-col min-w-0 pr-2">
                     <span className="text-slate-800 font-extrabold truncate">{item.name}</span>
                     <span className="text-[11px] text-brand-600 font-black">₹{getCartItemPrice(item).toFixed(2)}</span>
@@ -2087,14 +2150,14 @@ const CustomerMenu = () => {
 
                   <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-xl shrink-0">
                     <button
-                      onClick={() => removeFromCart(item.dishId)}
+                      onClick={() => removeFromCart(item.cartKey || item.dishId)}
                       className="w-5 h-5 rounded-md bg-white hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors"
                     >
                       <Minus className="w-3 h-3" />
                     </button>
                     <span className="text-xs font-black px-1">{item.quantity}</span>
                     <button
-                      onClick={() => addToCart({ _id: item.dishId, name: item.name, price: item.price, offlinePrice: item.offlinePrice })}
+                      onClick={() => addToCart(item)}
                       className="w-5 h-5 rounded-md bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center transition-colors"
                     >
                       <Plus className="w-3 h-3" />

@@ -10,6 +10,10 @@ const OrderItemSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  variant: {
+    type: String,
+    default: '',
+  },
   price: {
     type: Number,
     required: true,

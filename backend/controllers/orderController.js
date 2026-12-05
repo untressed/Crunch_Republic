@@ -11,6 +11,36 @@ const FREE_DELIVERY_THRESHOLD = 249;
 const DELIVERY_CHARGE = 49;
 
 /**
+ * Resolves unit price & display name for a dish, supporting Half/Full/Dry/Gravy/Cup variants.
+ */
+const resolveDishPricing = (dish, requestedVariant = '', isOnlinePricing = false) => {
+  const variants = Array.isArray(dish.variants) ? dish.variants : [];
+  if (variants.length > 0 && requestedVariant) {
+    const matched = variants.find(
+      (v) => v.label && v.label.toLowerCase().trim() === String(requestedVariant).toLowerCase().trim()
+    );
+    if (matched) {
+      const unitPrice = isOnlinePricing
+        ? matched.price
+        : (matched.offlinePrice > 0 ? matched.offlinePrice : matched.price);
+      return {
+        itemPrice: Number(unitPrice),
+        itemName: `${dish.name} (${matched.label})`,
+        variantLabel: matched.label,
+      };
+    }
+  }
+  const unitPrice = isOnlinePricing
+    ? dish.price
+    : (dish.offlinePrice > 0 ? dish.offlinePrice : dish.price);
+  return {
+    itemPrice: Number(unitPrice),
+    itemName: dish.name,
+    variantLabel: '',
+  };
+};
+
+/**
  * Computes GST-inclusive billing (5% GST is already included in menu prices)
  * and applies ₹49 delivery fee for delivery/corporate orders below ₹249.
  */
@@ -128,7 +158,7 @@ const createOrder = async (req, res) => {
       }
 
       const isOnlinePricing = orderType === 'delivery' || orderType === 'company_delivery';
-      const itemPrice = isOnlinePricing ? dish.price : (dish.offlinePrice > 0 ? dish.offlinePrice : dish.price);
+      const { itemPrice, itemName, variantLabel } = resolveDishPricing(dish, item.variant, isOnlinePricing);
       const quantity = Number(item.quantity);
       subtotal += itemPrice * quantity;
 
@@ -139,7 +169,8 @@ const createOrder = async (req, res) => {
 
       orderItems.push({
         dish: dish._id,
-        name: dish.name,
+        name: itemName,
+        variant: variantLabel,
         price: itemPrice,
         quantity,
         isCombo: Boolean(dish.isCombo),
@@ -885,13 +916,14 @@ const createPosOrder = async (req, res) => {
         return res.status(400).json({ success: false, message: `Dish ID ${item.dish} not found` });
       }
 
-      const itemPrice = dish.offlinePrice > 0 ? dish.offlinePrice : dish.price;
+      const { itemPrice, itemName, variantLabel } = resolveDishPricing(dish, item.variant, false);
       const quantity = Number(item.quantity) || 1;
       subtotal += itemPrice * quantity;
 
       orderItems.push({
         dish: dish._id,
-        name: dish.name,
+        name: itemName,
+        variant: variantLabel,
         price: itemPrice,
         quantity,
         isCombo: Boolean(dish.isCombo),
