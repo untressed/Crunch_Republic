@@ -145,6 +145,7 @@ export const dishPhotoMap = {
   // 6. TANDOOR
   'malai chaap': '/assets/dishes/malai_chaap.webp',
   'tandoori chaap': '/assets/dishes/tandoori_chaap.webp',
+  'afghani chaap': '/assets/dishes/afghani_chaap.webp',
   'paneer tikka': '/assets/dishes/paneer_tikka.webp',
   'tandoori mushroom': '/assets/dishes/tandoori_mushroom.webp',
   'achari chaap': '/assets/dishes/achari_chaap.webp',
